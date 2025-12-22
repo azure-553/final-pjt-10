@@ -1,6 +1,20 @@
 <script setup lang="ts">
 import { useTitle } from "@vueuse/core";
 import { watch, onMounted, onUnmounted, ref } from "vue";
+import { useRouter } from "vue-router";
+import GlassNavBar from "@/components/layout/GlassNavBar.vue";
+
+const router = useRouter();
+
+// 이벤트 핸들러 정의
+const handleProfileClick = () => {
+  console.log("Profile clicked");
+  // 추후 마이페이지 이동 로직 추가
+};
+
+const handleDesignSystemClick = () => {
+  router.push("/design-system");
+};
 
 const title = useTitle("ThRead | 당신의 감정을 읽는 AI 서재");
 
@@ -28,13 +42,10 @@ watch(isHidden, (hidden) => {
 </script>
 
 <template>
-  <header>
-    <nav>
-      <RouterLink to="/">Home</RouterLink> |
-      <RouterLink to="/about">About</RouterLink>
-    </nav>
-  </header>
-
+  <GlassNavBar
+    @profile-click="handleProfileClick"
+    @design-system-click="handleDesignSystemClick"
+  />
   <main>
     <RouterView />
   </main>
