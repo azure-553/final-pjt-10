@@ -5,6 +5,7 @@ import MeshBackground from "@/components/design-system/MeshBackground.vue";
 import AISearchBar from "@/components/features/AISearchBar.vue";
 import BookCard from "@/components/features/BookCard.vue";
 import { TrendingUp } from "lucide-vue-next"; // TrendingUp 추가
+import CategoryCard from "@/components/features/CategoryCard.vue";
 
 // Data
 import { popularBooks, categories } from "@/data/mockData";
@@ -74,6 +75,35 @@ const handleCategoryClick = (id: number) => {
                 :book="book"
                 :index="index"
                 @click="handleBookClick"
+              />
+              <div class="w-10 flex-shrink-0"></div>
+            </div>
+          </section>
+
+          <section
+            class="animate-in fade-in slide-in-from-bottom-8 duration-700 delay-500"
+          >
+            <div class="mb-8">
+              <h3
+                class="text-2xl md:text-3xl font-bold text-white tracking-tight"
+              >
+                나만을 위한
+                <span
+                  class="bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent"
+                >
+                  맞춤형 책장
+                </span>
+              </h3>
+            </div>
+
+            <div
+              class="w-full flex gap-6 overflow-x-auto scrollbar-hide pb-4 flex-nowrap"
+            >
+              <CategoryCard
+                v-for="cat in categories"
+                :key="cat.id"
+                :category="cat"
+                @click="handleCategoryClick"
               />
               <div class="w-10 flex-shrink-0"></div>
             </div>
