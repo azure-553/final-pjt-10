@@ -8,6 +8,8 @@ import AboutView from "@/view/AboutView.vue";
 import DesignSystemView from "@/view/DesignSystemView.vue";
 import AISearchResultView from "@/view/AISearchResultView.vue";
 import BookDetailView from "@/view/BookDetailView.vue";
+import MyPageView from "@/view/MyPageView.vue";
+import AuthView from "@/view/AuthView.vue";
 
 const routes: Array<RouteRecordRaw> = [
   {
@@ -34,6 +36,16 @@ const routes: Array<RouteRecordRaw> = [
     path: "/book-detail/:id",
     name: "book-detail",
     component: BookDetailView,
+  },
+  {
+    path: "/my-page",
+    name: "my-page",
+    component: MyPageView,
+  },
+  {
+    path: "/auth",
+    name: "auth",
+    component: AuthView,
   },
 ];
 
