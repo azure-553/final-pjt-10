@@ -76,7 +76,7 @@
           <main class="pt-24 px-4 md:px-8">
             <div class="max-w-5xl mx-auto">
               
-              <div class="mb-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
+              <div class="mb-8 pt-16 animate-in fade-in slide-in-from-bottom-4 duration-700">
                 <div class="flex items-center gap-2 mb-2 text-cyan-400">
                   <Sparkles class="w-5 h-5" />
                   <span class="text-sm font-medium tracking-wide uppercase">검색어</span>
