@@ -318,9 +318,9 @@ const goBack = () => {
               </p>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
               <div
-                class="rounded-2xl p-8 bg-white/5 backdrop-blur-xl border border-white/10"
+                class="rounded-2xl p-8 bg-white/5 backdrop-blur-xl border border-white/10 h-full"
               >
                 <h3 class="text-xl text-white mb-4 tracking-tight">
                   디자인 원칙
@@ -353,32 +353,80 @@ const goBack = () => {
                       지적이고 세련된 인터페이스</span
                     >
                   </li>
+                  <li class="flex items-start gap-3">
+                    <div
+                      class="w-2 h-2 rounded-full bg-pink-400 mt-2 flex-shrink-0"
+                    />
+                    <span
+                      ><strong class="text-white">Future-forward:</strong> AI와
+                      기술의 미래적 이미지</span
+                    >
+                  </li>
                 </ul>
               </div>
-
               <div
-                class="rounded-2xl p-8 bg-gradient-to-br from-indigo-500/10 to-cyan-500/10 backdrop-blur-xl border border-white/10"
+                class="rounded-2xl p-8 bg-white/5 backdrop-blur-xl border border-white/10 relative overflow-hidden flex flex-col justify-between h-full"
               >
-                <h3 class="text-xl text-white mb-4 tracking-tight">
-                  한국어 UX Writing
-                </h3>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div class="p-4 rounded-xl bg-black/20">
-                    <p class="text-sm text-cyan-400 mb-1">카테고리</p>
-                    <p class="text-white tracking-tight">
-                      미래를 그리는 상상력
-                    </p>
-                  </div>
-                  <div class="p-4 rounded-xl bg-black/20">
-                    <p class="text-sm text-cyan-400 mb-1">북카운트</p>
-                    <p class="text-white tracking-tight">24권의 실마리</p>
-                  </div>
-                  <div class="p-4 rounded-xl bg-black/20">
-                    <p class="text-sm text-cyan-400 mb-1">섹션 타이틀</p>
-                    <p class="text-white tracking-tight">
-                      나만을 위한 맞춤형 책장
-                    </p>
-                  </div>
+                <div>
+                  <h3 class="text-xl text-white mb-4 tracking-tight">
+                    Animated Mesh Gradient
+                  </h3>
+                  <p class="text-slate-300 mb-6 tracking-tight">
+                    배경에는 Electric Indigo와 Deep Cyan의 radial-gradient가
+                    20초 주기로 회전하며 애니메이션됩니다.
+                  </p>
+                </div>
+
+                <div
+                  class="relative h-48 w-full rounded-xl overflow-hidden bg-black/20 border border-white/5 flex items-center justify-center"
+                >
+                  <div
+                    class="w-[100%] h-[90%] animate-[spin_20s_linear_infinite]"
+                    style="
+                      background: radial-gradient(
+                          circle at 30% 40%,
+                          #6366f1 0%,
+                          transparent 70%
+                        ),
+                        radial-gradient(
+                          circle at 70% 60%,
+                          #06b6d4 0%,
+                          transparent 70%
+                        );
+                    "
+                  ></div>
+
+                  <div
+                    class="absolute inset-0 bg-white/5 backdrop-blur-[1px] z-10 pointer-events-none"
+                  ></div>
+                </div>
+              </div>
+            </div>
+
+            <div
+              class="rounded-2xl p-8 bg-gradient-to-br from-indigo-500/10 to-cyan-500/10 backdrop-blur-xl border border-white/10"
+            >
+              <h3 class="text-xl text-white mb-4 tracking-tight">
+                한국어 UX Writing
+              </h3>
+              <p class="text-slate-300 mb-6 tracking-tight">
+                ThRead는 완전한 한국어 로컬라이제이션을 제공하며, 문학적이고
+                지적인 톤을 유지합니다.
+              </p>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="p-4 rounded-xl bg-black/20 border border-white/5">
+                  <p class="text-sm text-cyan-400 mb-1">카테고리</p>
+                  <p class="text-white tracking-tight">미래를 그리는 상상력</p>
+                </div>
+                <div class="p-4 rounded-xl bg-black/20 border border-white/5">
+                  <p class="text-sm text-cyan-400 mb-1">북카운트</p>
+                  <p class="text-white tracking-tight">24권의 실마리</p>
+                </div>
+                <div class="p-4 rounded-xl bg-black/20 border border-white/5">
+                  <p class="text-sm text-cyan-400 mb-1">섹션 타이틀</p>
+                  <p class="text-white tracking-tight">
+                    나만을 위한 맞춤형 책장
+                  </p>
                 </div>
               </div>
             </div>
