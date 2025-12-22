@@ -5,6 +5,7 @@ import {
 } from "vue-router";
 import HomeView from "@/view/HomeView.vue";
 import AboutView from "@/view/AboutView.vue";
+import DesignSystemView from "@/view/DesignSystemView.vue";
 
 const routes: Array<RouteRecordRaw> = [
   {
@@ -16,6 +17,11 @@ const routes: Array<RouteRecordRaw> = [
     path: "/about",
     name: "about",
     component: AboutView,
+  },
+  {
+    path: "/design-system",
+    name: "design-system",
+    component: DesignSystemView,
   },
 ];
 
