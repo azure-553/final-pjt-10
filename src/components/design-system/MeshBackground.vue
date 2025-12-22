@@ -1,5 +1,4 @@
 <script setup lang="ts">
-// 로직 없음 (순수 렌더링용)
 </script>
 
 <template>

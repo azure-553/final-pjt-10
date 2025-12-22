@@ -4,7 +4,7 @@ import { Sparkles, Palette, User } from "lucide-vue-next";
 // Emits 정의 (부모 컴포넌트가 이벤트를 받을 수 있도록 설정)
 const emit = defineEmits<{
   (e: "profileClick"): void;
-  (e: "designSystemClick"): void;
+  (e: "myPageClick"): void;
 }>();
 
 // Props 정의 (선택적으로 버튼을 숨기거나 할 때 사용 가능, 현재는 기본값)
@@ -41,28 +41,11 @@ defineProps<{
       </div>
 
       <div class="flex items-center gap-3">
-        <!-- <button
-          @click="emit('designSystemClick')"
-          class="flex items-center gap-2 px-4 py-2 rounded-xl transition-all hover:scale-105 active:scale-95 group"
-          style="
-            background: rgba(99, 102, 241, 0.1);
-            border: 1px solid rgba(99, 102, 241, 0.3);
-          "
-        >
-          <Palette
-            class="w-4 h-4 text-indigo-400 group-hover:text-indigo-300"
-          />
-          <span
-            class="text-sm text-indigo-300 font-medium tracking-tight group-hover:text-white transition-colors"
-            >Design System</span
-          >
-        </button> -->
-
         <button
-          @click="emit('profileClick')"
+          @click="emit('myPageClick')"
           class="relative w-10 h-10 rounded-full bg-gradient-to-br from-purple-400 to-pink-400 flex items-center justify-center text-white font-medium hover:scale-110 active:scale-95 transition-all shadow-md"
         >
-          <span>A</span>
+          <span>M</span>
           <div
             class="absolute inset-0 rounded-full bg-white opacity-0 hover:opacity-20 transition-opacity"
           ></div>

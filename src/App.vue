@@ -12,6 +12,10 @@ const handleProfileClick = () => {
   // 추후 마이페이지 이동 로직 추가
 };
 
+const handleMyPageClick = () => {
+  router.push("/my-page");
+};
+
 const handleDesignSystemClick = () => {
   router.push("/design-system");
 };
@@ -44,6 +48,7 @@ watch(isHidden, (hidden) => {
 <template>
   <GlassNavBar
     @profile-click="handleProfileClick"
+    @my-page-click="handleMyPageClick"
     @design-system-click="handleDesignSystemClick"
   />
   <main>

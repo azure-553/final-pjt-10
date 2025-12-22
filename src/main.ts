@@ -1,7 +1,6 @@
 import { createApp } from "vue";
 import { createPinia } from "pinia";
 import "./style.css";
-import "./styles/font.css";  // 추가
 import App from "./App.vue";
 import router from "./router";
 
