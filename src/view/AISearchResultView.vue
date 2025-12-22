@@ -111,24 +111,9 @@ const handleQuestionClick = (question: string) => {
                 v-for="(source, index) in mockData.sources"
                 :key="source.id"
                 @click="handleSourceClick(source.bookId)"
-                class="group cursor-pointer rounded-xl overflow-hidden transition-all duration-300 hover:-translate-y-1"
-                :class="[
-                  index === 0
-                    ? 'border-2 border-[#C4B5FD]'
-                    : 'border border-white/10',
-                ]"
+                class="group cursor-pointer rounded-xl overflow-hidden border border-white/10 hover:border-2 hover:border-[#C4B5FD] transition-all duration-300 hover:-translate-y-1"
                 :style="{ animationDelay: `${index * 100}ms` }"
               >
-              <!-- 1번 배지 (선택사항) -->
-              <div
-                v-if="index === 0"
-                class="absolute top-3 right-3 px-2 py-1 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 flex items-center gap-1 shadow-lg z-20"
-              >
-                <span
-                  class="text-[10px] font-bold text-white uppercase tracking-wider"
-                  >#1</span
-                >
-              </div>
 
               <div
                 class="p-4 bg-white/5 backdrop-blur-md relative overflow-hidden"
