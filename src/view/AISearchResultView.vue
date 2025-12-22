@@ -63,7 +63,7 @@ const route = useRoute();
 // 현재는 mockData를 사용합니다.
 
 const handleSourceClick = (bookId: number) => {
-  router.push(`/book/${bookId}`);
+  router.push(`/book-detail/${bookId}`);
 };
 
 const handleQuestionClick = (question: string) => {

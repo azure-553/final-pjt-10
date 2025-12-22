@@ -23,7 +23,11 @@ const handleSearch = (query: string) => {
 };
 
 const handleBookClick = (book: Book) => {
-  console.log("Book clicked:", book.title);
+  console.log('Book clicked:', book?.title);
+  
+  // [핵심] 상세 페이지로 이동
+  // /book/:id 경로로 이동합니다.
+  router.push(`/book-detail/${book.id}`);
 };
 
 const handleCategoryClick = (id: number) => {
