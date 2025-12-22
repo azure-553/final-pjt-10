@@ -6,6 +6,7 @@ import {
 import HomeView from "@/view/HomeView.vue";
 import AboutView from "@/view/AboutView.vue";
 import DesignSystemView from "@/view/DesignSystemView.vue";
+import AISearchResultView from "@/view/AISearchResultView.vue";
 
 const routes: Array<RouteRecordRaw> = [
   {
@@ -22,6 +23,11 @@ const routes: Array<RouteRecordRaw> = [
     path: "/design-system",
     name: "design-system",
     component: DesignSystemView,
+  },
+  {
+    path: "/ai-search-result",
+    name: "ai-search-result",
+    component: AISearchResultView,
   },
 ];
 

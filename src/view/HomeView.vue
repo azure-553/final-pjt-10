@@ -15,7 +15,11 @@ const router = useRouter();
 
 // Event Handlers
 const handleSearch = (query: string) => {
-  console.log("Search:", query);
+  // 검색 결과 페이지로 이동
+  router.push({ 
+    path: '/ai-search-result',    // 라우터 설정에 맞춘 경로
+    query: { q: query } // 쿼리 파라미터 전달
+  });
 };
 
 const handleBookClick = (book: Book) => {
@@ -60,7 +64,9 @@ const handleCategoryClick = (id: number) => {
             <div class="flex items-center gap-2 mb-8">
               <TrendingUp class="w-6 h-6 text-indigo-400" />
 
-              <h3 class="text-2xl md:text-3xl font-bold text-white tracking-tight">
+              <h3
+                class="text-2xl md:text-3xl font-bold text-white tracking-tight"
+              >
                 지금, 독자들이 주목하는
                 <span class="text-cyan-400"> 실시간 통찰 </span>
               </h3>
