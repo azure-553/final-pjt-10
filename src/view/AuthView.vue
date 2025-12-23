@@ -14,6 +14,7 @@ const rememberMe = ref(false);
 const agreeTerms = ref(false);
 
 // Form data
+const username = ref("");
 const email = ref("");
 const password = ref("");
 const confirmPassword = ref("");
@@ -34,6 +35,7 @@ const handleSubmit = (e: Event) => {
   if (isLogin.value) {
     // Login Logic
     console.log("Login attempt:", {
+      username: username.value,
       email: email.value,
       password: password.value,
     });
@@ -50,6 +52,7 @@ const handleSubmit = (e: Event) => {
       return;
     }
     console.log("Signup attempt:", {
+      username: username.value,
       email: email.value,
       password: password.value,
       nickname: nickname.value,
