@@ -2,6 +2,7 @@
 import { ref } from "vue";
 import { useRouter } from "vue-router";
 import { Eye, EyeOff, Sparkles, Mail, Lock, User } from "lucide-vue-next";
+import { useAuthStore } from "@/stores/auth";
 
 // Components
 import MeshBackground from "@/components/design-system/MeshBackground.vue";
@@ -14,7 +15,6 @@ const rememberMe = ref(false);
 const agreeTerms = ref(false);
 
 // Form data
-const username = ref("");
 const email = ref("");
 const password = ref("");
 const confirmPassword = ref("");
@@ -27,22 +27,20 @@ const confirmPasswordFocused = ref(false);
 const nicknameFocused = ref(false);
 
 const router = useRouter();
+const authStore = useAuthStore();
 
 // Actions
-const handleSubmit = (e: Event) => {
-  e.preventDefault(); // 폼 기본 동작 방지
+const handleSubmit = async (e: Event) => {
+  e.preventDefault();
 
   if (isLogin.value) {
-    // Login Logic
-    console.log("Login attempt:", {
-      username: username.value,
-      email: email.value,
-      password: password.value,
-    });
-    // TODO: API 연동 후 성공 시 홈으로 이동
-    router.push("/");
+    // --- 로그인 로직 (추후 구현 예정) ---
+    console.log("Login logic pending...");
+    alert("로그인 API는 추후 연결 예정입니다.");
   } else {
-    // Signup Logic
+    // --- 회원가입 로직 (연결 완료) ---
+
+    // 1. 유효성 검사
     if (password.value !== confirmPassword.value) {
       alert("비밀번호가 일치하지 않습니다.");
       return;
@@ -51,15 +49,37 @@ const handleSubmit = (e: Event) => {
       alert("이용약관에 동의해주세요.");
       return;
     }
-    console.log("Signup attempt:", {
-      username: username.value,
-      email: email.value,
-      password: password.value,
-      nickname: nickname.value,
-    });
-    // 회원가입 성공 시 로그인 화면으로 전환하거나 홈으로 이동
-    alert("회원가입이 완료되었습니다! 로그인해주세요.");
-    isLogin.value = true;
+
+    try {
+      await authStore.signup({
+        email: email.value,
+        username: nickname.value,
+        password1: password.value,
+        password2: confirmPassword.value,
+      });
+
+      alert("회원가입이 완료되었습니다!");
+
+      // 3. 성공 시 홈 화면으로 이동 (또는 로그인 화면 유지 등 기획에 따름)
+      // dj-rest-auth registration은 보통 토큰을 바로 주므로 로그인된 상태가 됩니다.
+      router.push("/");
+    } catch (error: any) {
+      // 4. 에러 처리 (Django 에러 메시지 표시)
+      // 예: { email: ["This email is already taken."] }
+      let message = "회원가입 실패";
+
+      if (typeof error === "object" && error !== null) {
+        // 첫 번째 에러 메시지만 추출해서 보여줌
+        const firstKey = Object.keys(error)[0];
+        if (firstKey) {
+          message = `${firstKey}: ${error[firstKey]}`;
+        }
+      } else {
+        message = String(error);
+      }
+
+      alert(message);
+    }
   }
 };
 </script>
