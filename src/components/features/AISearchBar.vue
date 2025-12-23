@@ -32,7 +32,7 @@ const handleKeyPress = (e: KeyboardEvent) => {
       class="relative rounded-2xl p-[1px] mb-4 transition-all duration-300"
       :style="{
         background: isFocused
-          ? 'linear-gradient(135deg, #22D3EE, #818CF8)' // Cyan to Indigo
+          ? 'linear-gradient(135deg, #22D3EE, #818CF8)'
           : 'linear-gradient(135deg, rgba(34, 211, 238, 0.3), rgba(129, 140, 248, 0.3))',
         boxShadow: isFocused
           ? '0 0 20px rgba(34, 211, 238, 0.3), 0 0 40px rgba(99, 102, 241, 0.2)'

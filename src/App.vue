@@ -38,7 +38,7 @@ function useDocumentVisibility() {
 
 watch(isHidden, (hidden) => {
   if (hidden) {
-    title.value = "🥺 아직 읽지 않은 위로가 있어요";
+    title.value = "🥺 아직 읽지 않은 도서가 있어요";
   } else {
     title.value = "ThRead | 당신의 감정을 읽는 AI 서재";
   }
