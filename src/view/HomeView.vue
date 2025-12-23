@@ -30,8 +30,8 @@ const navigateToSearchResult = (query: string, mode: string) => {
       // AI 검색: 문장 분석 및 통찰 제공 로직 수행
       console.log("Navigating to AI Insight Search:", query);
       router.push({
-        path: "/search",
-        query: { q: query, type: "ai" },
+        path: "/ai-search-result",
+        query: { q: query },
       });
       break;
 

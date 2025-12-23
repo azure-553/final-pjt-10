@@ -2,7 +2,7 @@ import type {
   Book,
   Category,
   UserProfile,
-  AIResponse,
+  AIRecommendResponse,
   BookDetail,
   Comment,
 } from "../types";
@@ -156,22 +156,30 @@ export const mockUserProfile: UserProfile = {
   ],
 };
 
-export const mockAIResponse: AIResponse = {
-  query: "삶의 의미를 찾고 싶어요",
-  response:
-    "당신의 질문은 철학의 가장 근본적인 물음 중 하나입니다. 여러 책에서 이에 대한 통찰을 찾을 수 있습니다...",
-  sources: [
+export const mockAIResponse: AIRecommendResponse = {
+  query_analysis: {
+    max_price: 100000,
+    search_keyword: "삶의 의미를 찾고 싶어요",
+  },
+  count: 10,
+  results: [
     {
-      bookId: 1,
+      isbn13: "1234567890123",
       title: "The Midnight Library",
-      quote:
-        "완벽한 삶이란 존재하지 않습니다. 하지만 모든 선택이 가치 있는 삶을 만듭니다.",
+      description:
+        "The Midnight Library is a book about a library that is between life and death.",
+      category_name: "Fiction",
+      publisher: "The Midnight Library",
+      link: "https://www.google.com",
+      cover: "https://www.google.com",
+      author: "Matt Haig",
+      price: 100000,
+      pub_date: "2024-01-01",
+      recommendation_comment:
+        "The Midnight Library is a book about a library that is between life and death.",
+      distance: 0.1,
+      tags: ["Fiction", "Philosophy", "Fantasy"],
     },
-  ],
-  relatedQuestions: [
-    "후회 없는 선택을 하려면 어떻게 해야 하나요?",
-    "인생의 전환점에서 용기를 얻는 방법은?",
-    "자아 실현과 행복의 관계는 무엇인가요?",
   ],
 };
 
@@ -214,19 +222,21 @@ export const mockComments: Comment[] = [
   {
     id: 1,
     userId: 101,
-    userName: "이수현",
-    userAvatar: "from-blue-400 to-cyan-400", // avatar 필드가 타입에 없다면 userAvatar에 매핑하거나 타입 수정 필요
-    text: "이 책을 읽고 나서 제 인생관이 완전히 바뀌었어요. 특히 '완벽한 삶은 없다'는 메시지가 큰 울림을 주었습니다.",
-    timestamp: "3시간 전",
+    author: "이수현",
+    avatar: "from-blue-400 to-cyan-400", // avatar 필드가 타입에 없다면 userAvatar에 매핑하거나 타입 수정 필요
+    content:
+      "이 책을 읽고 나서 제 인생관이 완전히 바뀌었어요. 특히 '완벽한 삶은 없다'는 메시지가 큰 울림을 주었습니다.",
+    date: "3시간 전",
     likes: 12,
   },
   {
     id: 2,
     userId: 102,
-    userName: "정현우",
-    userAvatar: "from-purple-400 to-pink-400",
-    text: "Matt Haig의 작품 중 가장 좋았던 것 같아요. 감성적이면서도 철학적인 통찰이 뛰어납니다.",
-    timestamp: "1일 전",
+    author: "정현우",
+    avatar: "from-purple-400 to-pink-400",
+    content:
+      "Matt Haig의 작품 중 가장 좋았던 것 같아요. 감성적이면서도 철학적인 통찰이 뛰어납니다.",
+    date: "1일 전",
     likes: 8,
   },
 ];

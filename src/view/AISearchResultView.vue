@@ -1,74 +1,88 @@
 <script setup lang="ts">
-import { useRouter, useRoute } from "vue-router";
-import { Sparkles, ArrowRight } from "lucide-vue-next";
+import { ref, onMounted, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { Sparkles, ArrowRight, BookOpen, AlertCircle } from "lucide-vue-next";
 
 // Components
 import MeshBackground from "@/components/design-system/MeshBackground.vue";
 import AIInsightCard from "@/components/features/AIInsightCard.vue";
 
-// Mock Data (실제 데이터 구조에 맞춰 확장 필요)
-// 화면 예시를 위해 임시 데이터를 내부에 정의했습니다.
-// 추후 mockData.ts에서 import 해서 사용하시면 됩니다.
-const mockData = {
-  query: "후회와 선택에 대한 철학적 통찰",
-  response: `인생의 선택과 후회는 인간 존재의 본질적인 측면입니다. Matt Haig의 'The Midnight Library'는 무한한 가능성의 도서관을 통해 이 주제를 탐구합니다. 주인공 노라는 자신이 내린 다른 선택들이 이끌어낸 평행 우주를 경험하며, 궁극적으로 '완벽한 삶'이란 존재하지 않으며, 각각의 선택이 고유한 가치를 지닌다는 깨달음을 얻습니다.\n\n철학자 장 폴 사르트르는 '존재는 본질에 앞선다'고 말했듯이, 우리의 선택이 우리를 정의합니다. Viktor Frankl의 'Man's Search for Meaning'은 극한 상황에서도 의미를 찾는 인간의 능력을 보여주며, 선택의 자유가 인간 존엄성의 핵심임을 강조합니다.\n\n결국, 후회는 과거에 대한 집착이 아니라 현재의 선택을 더 깊이 성찰하게 만드는 도구가 될 수 있습니다.`,
-  sources: [
-    {
-      id: 1,
-      bookId: 1,
-      title: "The Midnight Library",
-      author: "Matt Haig",
-      image:
-        "https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&q=80&w=200",
-      pages: [42, 87, 156],
-      excerpt:
-        "완벽한 삶이란 존재하지 않으며, 각각의 선택이 고유한 가치를 지닌다",
-      themeColor: "from-indigo-500 to-purple-600",
-    },
-    {
-      id: 2,
-      bookId: 101, // 예시 ID
-      title: "Man's Search for Meaning",
-      author: "Viktor Frankl",
-      image:
-        "https://images.unsplash.com/photo-1589829085413-56de8ae18c73?auto=format&fit=crop&q=80&w=200",
-      pages: [104, 133],
-      excerpt: "선택의 자유가 인간 존엄성의 핵심",
-      themeColor: "from-blue-600 to-indigo-700",
-    },
-    {
-      id: 3,
-      bookId: 3,
-      title: "The Song of Achilles",
-      author: "Madeline Miller",
-      image:
-        "https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&q=80&w=200",
-      pages: [234],
-      excerpt: "운명과 선택 사이의 긴장감을 통한 인간 본성의 탐구",
-      themeColor: "from-slate-700 to-slate-900",
-    },
-  ],
-  relatedQuestions: [
-    "후회를 극복하는 구체적인 방법은?",
-    "실존주의 철학의 핵심 개념",
-    "의미 있는 삶을 위한 실천적 지혜",
-    "선택의 패러독스와 현대인의 고민",
-  ],
-};
+// API
+import { fetchAIRecommendations } from "@/api/books";
+import type { BookResult } from "@/types";
 
-const router = useRouter();
 const route = useRoute();
+const router = useRouter();
 
-// Props 대신 Route Query나 State로 검색어를 받을 수 있습니다.
-// 현재는 mockData를 사용합니다.
+// State
+const query = ref((route.query.q as string) || "");
+const isLoading = ref(true);
+const error = ref<string | null>(null);
 
-const handleSourceClick = (bookId: number) => {
-  router.push(`/book-detail/${bookId}`);
+// Data for UI
+const analysisText = ref(""); // 타이핑 효과에 들어갈 텍스트
+const recommendedBooks = ref<BookResult[]>([]);
+const relatedKeywords = ref<string[]>([]); // 검색 키워드 기반 태그
+
+// API 호출 및 데이터 로드
+const loadAIResults = async (searchQuery: string) => {
+  if (!searchQuery) return;
+
+  try {
+    isLoading.value = true;
+    error.value = null;
+    recommendedBooks.value = [];
+    analysisText.value = "";
+
+    // 1. API 호출
+    const data = await fetchAIRecommendations(searchQuery);
+
+    // 2. 결과 데이터 매핑
+    recommendedBooks.value = data.results;
+
+    // 3. AI 분석 멘트 생성 (API 응답 기반으로 문장 조합)
+    const keywords = data.query_analysis.search_keyword;
+    const priceInfo = data.query_analysis.max_price
+      ? ` ${data.query_analysis.max_price.toLocaleString()}원 이하의`
+      : "";
+
+    // 타이핑 될 텍스트 구성
+    analysisText.value =
+      `사용자의 질문에서 '${keywords}' 키워드를 추출했습니다.\n\n` +
+      `AI가 도서 데이터를 분석하여${priceInfo} 가장 적합한 ${data.count}권의 도서를 선정했습니다. ` +
+      `각 도서별 추천 사유와 함께 당신을 위한 통찰을 확인해보세요.`;
+
+    // 4. 연관 키워드 추출 (태그 활용)
+    const allTags = data.results.flatMap((book) => book.tags);
+    // 중복 제거 및 상위 5개
+    relatedKeywords.value = [...new Set(allTags)].slice(0, 5);
+  } catch (err: any) {
+    console.error(err);
+    error.value = "AI 분석 중 문제가 발생했습니다. 잠시 후 다시 시도해주세요.";
+  } finally {
+    isLoading.value = false;
+  }
 };
 
-const handleQuestionClick = (question: string) => {
-  console.log("Deep dive into:", question);
-  // 재검색 로직 등을 여기에 추가
+onMounted(() => {
+  loadAIResults(query.value);
+});
+
+// 검색어가 바뀌면 재검색 (URL 변경 감지)
+watch(
+  () => route.query.q,
+  (newQ) => {
+    if (newQ) {
+      query.value = newQ as string;
+      loadAIResults(newQ as string);
+    }
+  }
+);
+
+const handleBookClick = (book: BookResult) => {
+  // ISBN을 사용하여 상세 페이지로 이동 (상세 페이지도 ISBN 대응 수정 필요할 수 있음)
+  // 현재는 임시로 ID 기반 라우팅이므로, 추후 상세 페이지 API 연결 시 ISBN 사용 권장
+  router.push(`/book/${book.isbn13}`);
 };
 </script>
 
@@ -82,104 +96,148 @@ const handleQuestionClick = (question: string) => {
       <main class="pt-24 px-4 md:px-8">
         <div class="max-w-5xl mx-auto">
           <div
-            class="mb-8 pt-16 animate-in fade-in slide-in-from-bottom-4 duration-700"
+            class="mb-8 animate-in fade-in slide-in-from-bottom-4 duration-700"
           >
             <div class="flex items-center gap-2 mb-2 text-cyan-400">
               <Sparkles class="w-5 h-5" />
               <span class="text-sm font-medium tracking-wide uppercase"
-                >검색어</span
+                >AI Search Analysis</span
               >
             </div>
             <h1
-              class="text-3xl md:text-4xl font-bold text-white tracking-tight"
+              class="text-3xl md:text-4xl font-bold text-white tracking-tight break-keep"
             >
-              {{ mockData.query }}
+              "{{ query }}"
             </h1>
           </div>
 
-          <AIInsightCard :response="mockData.response" />
-
-          <div
-            class="mb-16 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-300"
-          >
-            <h3 class="text-2xl font-bold text-white mb-6 tracking-tight">
-              인용된 출처
-            </h3>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div v-if="isLoading" class="space-y-6 animate-pulse">
+            <div
+              class="h-48 rounded-2xl bg-white/5 border border-white/10"
+            ></div>
+            <div class="space-y-4">
               <div
-                v-for="(source, index) in mockData.sources"
-                :key="source.id"
-                @click="handleSourceClick(source.bookId)"
-                class="group cursor-pointer rounded-xl overflow-hidden border border-white/10 hover:border-2 hover:border-[#C4B5FD] transition-all duration-300 hover:-translate-y-1"
-                :style="{ animationDelay: `${index * 100}ms` }"
+                class="h-40 rounded-xl bg-white/5 border border-white/10"
+              ></div>
+              <div
+                class="h-40 rounded-xl bg-white/5 border border-white/10"
+              ></div>
+            </div>
+          </div>
+
+          <div v-else-if="error" class="text-center py-20 animate-in fade-in">
+            <AlertCircle class="w-12 h-12 text-red-400 mx-auto mb-4" />
+            <p class="text-slate-300">{{ error }}</p>
+            <button
+              @click="loadAIResults(query)"
+              class="mt-4 px-6 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors"
+            >
+              다시 시도
+            </button>
+          </div>
+
+          <div v-else>
+            <AIInsightCard v-if="analysisText" :response="analysisText" />
+
+            <div
+              class="mb-16 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-300"
+            >
+              <h3
+                class="text-2xl font-bold text-white mb-6 tracking-tight flex items-center gap-2"
               >
-                <div
-                  class="p-4 bg-white/5 backdrop-blur-md relative overflow-hidden"
+                <BookOpen class="w-6 h-6 text-indigo-400" />
+                추천 도서 목록
+                <span class="text-sm font-normal text-slate-500 ml-1"
+                  >({{ recommendedBooks.length }})</span
                 >
-                  <div class="flex gap-6 relative z-10">
+              </h3>
+
+              <div class="grid grid-cols-1 gap-6">
+                <div
+                  v-for="(book, index) in recommendedBooks"
+                  :key="book.isbn13"
+                  @click="handleBookClick(book)"
+                  class="group cursor-pointer rounded-2xl overflow-hidden border border-white/10 hover:border-cyan-500/50 transition-all duration-300 hover:-translate-y-1 bg-[#1E293B]/50 backdrop-blur-sm"
+                  :style="{ animationDelay: `${index * 100}ms` }"
+                >
+                  <div class="flex flex-col md:flex-row">
                     <div
-                      class="w-12 h-16 rounded shadow-lg overflow-hidden flex-shrink-0"
+                      class="p-6 md:w-1/3 flex gap-5 bg-gradient-to-br from-white/5 to-transparent"
                     >
-                      <img
-                        :src="source.image"
-                        :alt="source.title"
-                        class="w-full h-full object-cover"
-                      />
+                      <div
+                        class="w-24 h-36 rounded shadow-xl flex-shrink-0 overflow-hidden"
+                      >
+                        <img
+                          :src="book.cover"
+                          :alt="book.title"
+                          class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                        />
+                      </div>
+                      <div class="flex-1 min-w-0 flex flex-col justify-center">
+                        <h4
+                          class="text-white font-bold text-lg leading-tight mb-2 group-hover:text-cyan-300 transition-colors line-clamp-2"
+                        >
+                          {{ book.title }}
+                        </h4>
+                        <p class="text-indigo-200 text-sm mb-3">
+                          {{ book.author }}
+                        </p>
+                        <div class="flex flex-wrap gap-2">
+                          <span
+                            v-for="tag in book.tags.slice(0, 2)"
+                            :key="tag"
+                            class="text-xs px-2 py-1 rounded bg-white/10 text-slate-300"
+                          >
+                            #{{ tag }}
+                          </span>
+                        </div>
+                      </div>
                     </div>
 
-                    <div class="flex-1 min-w-0">
-                      <h4
-                        class="text-white font-bold truncate group-hover:text-cyan-300 transition-colors"
+                    <div
+                      class="p-6 md:w-2/3 border-t md:border-t-0 md:border-l border-white/10 flex flex-col justify-center relative"
+                    >
+                      <Sparkles
+                        class="absolute top-6 right-6 w-4 h-4 text-cyan-500/30 group-hover:text-cyan-400 transition-colors"
+                      />
+                      <p
+                        class="text-slate-300 text-sm leading-relaxed italic mb-4"
                       >
-                        {{ source.title }}
-                      </h4>
-                      <p class="text-slate-300 text-sm mb-1">
-                        {{ source.author }}
+                        "{{ book.recommendation_comment }}"
                       </p>
 
-                      <div class="flex items-center gap-1.5">
-                        <span
-                          class="text-[10px] font-bold text-cyan-400 uppercase tracking-wider"
-                          >페이지:</span
+                      <div class="mt-auto flex justify-between items-end">
+                        <div class="text-xs text-slate-500">
+                          유사도: {{ (book.distance * 100).toFixed(1) }}%
+                        </div>
+                        <div
+                          class="flex items-center gap-1 text-xs text-cyan-400 font-medium opacity-0 group-hover:opacity-100 transition-opacity transform translate-x-2 group-hover:translate-x-0"
                         >
-                        <span class="text-xs text-white/80">{{
-                          source.pages.join(", ")
-                        }}</span>
+                          상세보기 <ArrowRight class="w-3 h-3" />
+                        </div>
                       </div>
                     </div>
                   </div>
                 </div>
-
-                <div class="p-4 bg-[#1E293B] border-t border-white/5 h-full">
-                  <p class="text-slate-300 text-sm leading-relaxed italic">
-                    "{{ source.excerpt }}"
-                  </p>
-                </div>
               </div>
             </div>
-          </div>
 
-          <div
-            class="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-500"
-          >
-            <h3 class="text-2xl font-bold text-white mb-6 tracking-tight">
-              통찰을 더 깊게
-            </h3>
-            <div class="flex flex-wrap gap-3">
-              <button
-                v-for="(question, index) in mockData.relatedQuestions"
-                :key="index"
-                @click="handleQuestionClick(question)"
-                class="px-5 py-3 rounded-xl text-slate-200 text-sm font-medium transition-all hover:text-white hover:-translate-y-0.5 active:scale-95"
-                style="
-                  background: rgba(255, 255, 255, 0.05);
-                  backdrop-filter: blur(10px);
-                  border: 1px solid rgba(255, 255, 255, 0.1);
-                "
-              >
-                {{ question }}
-              </button>
+            <div
+              v-if="relatedKeywords.length > 0"
+              class="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-500"
+            >
+              <h3 class="text-lg font-bold text-white mb-4 tracking-tight">
+                연관 키워드
+              </h3>
+              <div class="flex flex-wrap gap-3">
+                <span
+                  v-for="(keyword, index) in relatedKeywords"
+                  :key="index"
+                  class="px-4 py-2 rounded-full text-slate-300 text-sm font-medium border border-white/10 bg-white/5"
+                >
+                  # {{ keyword }}
+                </span>
+              </div>
             </div>
           </div>
         </div>

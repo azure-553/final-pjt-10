@@ -1,5 +1,6 @@
 // ThRead Type Definitions
 
+// 1. 기본 도서 정보 (홈 화면 가로 스크롤 등)
 export interface Book {
   id: number;
   title: string;
@@ -9,17 +10,45 @@ export interface Book {
   isPopular?: boolean;
 }
 
-// [수정됨] 두 개의 BookDetail 정의를 하나로 통합했습니다.
+// 2. AI 검색 결과 도서 정보 (실제 API 응답)
+export interface BookResult {
+  isbn13: string;
+  title: string;
+  description: string;
+  category_name: string;
+  publisher: string;
+  link: string;
+  cover: string;
+  author: string;
+  price: number;
+  pub_date: string;
+  recommendation_comment: string;
+  distance: number;
+  tags: string[];
+}
+
+// 3. AI 검색 응답 전체 구조
+export interface AIRecommendResponse {
+  query_analysis: {
+    max_price?: number;
+    search_keyword: string;
+  };
+  count: number;
+  results: BookResult[];
+}
+
+// 4. 도서 상세 정보 (상세 페이지용)
 export interface BookDetail {
   description: string;
-  tags?: string[]; // mockData에 없을 수도 있으므로 optional
-  publishedYear?: number; // 숫자 연도
-  published?: string; // 문자열 날짜 (화면 표시용)
+  tags?: string[];
   pages: number;
   language?: string;
-  genre?: string; // 추가된 필드
+  genre?: string;
+
+  // 날짜는 문자열로 통일 (API의 pub_date와 매핑하기 좋음)
+  published?: string;
+
   reviews?: Array<{
-    // 추가된 필드
     id: number;
     author: string;
     date: string;
@@ -28,6 +57,7 @@ export interface BookDetail {
   }>;
 }
 
+// 5. 카테고리
 export interface Category {
   id: number;
   title: string;
@@ -36,40 +66,18 @@ export interface Category {
   icon: string;
 }
 
-// [수정됨] 두 개의 Comment 정의를 하나로 통합했습니다.
-// 서로 다른 필드명(userName vs author 등)을 모두 포함하도록 수정했습니다.
+// 6. 댓글 (Comment) - 필드명 통일 완료
 export interface Comment {
   id: number;
   userId?: number;
 
-  // 작성자 이름 (혼용됨)
-  userName?: string;
-  author?: string;
-
-  // 아바타 (혼용됨)
-  userAvatar?: string;
-  avatar?: string;
-
-  // 내용 (혼용됨)
-  text?: string;
-  content?: string;
-
-  // 날짜 (혼용됨)
-  timestamp?: string;
-  date?: string;
+  // 통일된 필드명
+  author: string; // 기존 userName 제거
+  avatar?: string; // 기존 userAvatar 제거
+  content: string; // 기존 text 제거
+  date: string; // 기존 timestamp 제거
 
   likes?: number;
-}
-
-export interface AIResponse {
-  query: string;
-  response: string;
-  sources: Array<{
-    bookId: number;
-    title: string;
-    quote: string;
-  }>;
-  relatedQuestions: string[];
 }
 
 export interface UserProfile {

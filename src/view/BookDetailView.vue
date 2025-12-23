@@ -106,12 +106,9 @@ const addToLibrary = () => {
                     <div v-if="details.pages">
                       <span class="text-white">{{ details.pages }} 페이지</span>
                     </div>
-                    <div v-if="details.published || details.publishedYear">
+                    <div v-if="details.published">
                       <span class="text-white"
-                        >{{
-                          details.published || details.publishedYear
-                        }}
-                        출판</span
+                        >{{ details.published }} 출판</span
                       >
                     </div>
                   </div>
@@ -299,20 +296,20 @@ const addToLibrary = () => {
                   <div class="flex items-center gap-3">
                     <div
                       class="w-8 h-8 rounded-full bg-gradient-to-br flex items-center justify-center text-white text-sm font-bold shadow-sm"
-                      :class="comment.userAvatar || comment.avatar"
+                      :class="comment.avatar"
                     >
-                      {{ (comment.userName || comment.author || "?")[0] }}
+                      {{ (comment.author || "?")[0] }}
                     </div>
                     <div class="flex items-center gap-2 text-sm">
                       <span
                         class="text-white font-medium"
                         style="letter-spacing: -0.02em"
                       >
-                        {{ comment.userName || comment.author }}
+                        {{ comment.author }}
                       </span>
                       <span class="text-slate-400">·</span>
                       <span class="text-slate-400">
-                        {{ comment.timestamp || comment.date }}
+                        {{ comment.date }}
                       </span>
                     </div>
                   </div>
@@ -329,7 +326,7 @@ const addToLibrary = () => {
                     class="text-slate-300 leading-relaxed"
                     style="color: #cbd5e1; letter-spacing: -0.02em"
                   >
-                    {{ comment.text || comment.content }}
+                    {{ comment.content }}
                   </p>
                 </div>
               </div>

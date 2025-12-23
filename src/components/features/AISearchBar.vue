@@ -139,9 +139,6 @@ const handleKeyPress = (e: KeyboardEvent) => {
       </div>
     </div>
 
-    <!-- p class="text-center text-slate-400 text-sm tracking-tight animate-pulse">
-      AI가 도서 데이터를 분석하여 당신에게 필요한 구절과 통찰을 찾아줍니다.
-    </p>    < -->
     <p class="text-center text-slate-400 text-sm tracking-tight animate-pulse">
       {{ modeConfig.helperText }}
     </p>
