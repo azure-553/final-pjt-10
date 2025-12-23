@@ -16,15 +16,15 @@ const router = useRouter();
 // Event Handlers
 const handleSearch = (query: string) => {
   // 검색 결과 페이지로 이동
-  router.push({ 
-    path: '/ai-search-result',    // 라우터 설정에 맞춘 경로
-    query: { q: query } // 쿼리 파라미터 전달
+  router.push({
+    path: "/ai-search-result", // 라우터 설정에 맞춘 경로
+    query: { q: query }, // 쿼리 파라미터 전달
   });
 };
 
 const handleBookClick = (book: Book) => {
-  console.log('Book clicked:', book?.title);
-  
+  console.log("Book clicked:", book?.title);
+
   // [핵심] 상세 페이지로 이동
   // /book/:id 경로로 이동합니다.
   router.push(`/book-detail/${book.id}`);

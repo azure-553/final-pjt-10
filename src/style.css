@@ -22,12 +22,12 @@
   .text-balance {
     text-wrap: balance;
   }
-  
+
   /* 스크롤바 숨김 (선택사항) */
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
   }
-  
+
   /* ★ 중요: 디자인 시스템 페이지의 Blob 애니메이션 시간차 적용 
      Tailwind 기본 설정에는 없으므로 여기서 커스텀 클래스로 정의합니다.
   */

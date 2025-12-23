@@ -12,13 +12,14 @@ export interface Book {
 // [수정됨] 두 개의 BookDetail 정의를 하나로 통합했습니다.
 export interface BookDetail {
   description: string;
-  tags?: string[];        // mockData에 없을 수도 있으므로 optional
+  tags?: string[]; // mockData에 없을 수도 있으므로 optional
   publishedYear?: number; // 숫자 연도
-  published?: string;     // 문자열 날짜 (화면 표시용)
+  published?: string; // 문자열 날짜 (화면 표시용)
   pages: number;
   language?: string;
-  genre?: string;         // 추가된 필드
-  reviews?: Array<{       // 추가된 필드
+  genre?: string; // 추가된 필드
+  reviews?: Array<{
+    // 추가된 필드
     id: number;
     author: string;
     date: string;
@@ -40,22 +41,22 @@ export interface Category {
 export interface Comment {
   id: number;
   userId?: number;
-  
+
   // 작성자 이름 (혼용됨)
-  userName?: string; 
-  author?: string;   
+  userName?: string;
+  author?: string;
 
   // 아바타 (혼용됨)
   userAvatar?: string;
-  avatar?: string;   
+  avatar?: string;
 
   // 내용 (혼용됨)
   text?: string;
-  content?: string;  
+  content?: string;
 
   // 날짜 (혼용됨)
   timestamp?: string;
-  date?: string;     
+  date?: string;
 
   likes?: number;
 }

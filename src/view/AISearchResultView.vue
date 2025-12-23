@@ -114,49 +114,48 @@ const handleQuestionClick = (question: string) => {
                 class="group cursor-pointer rounded-xl overflow-hidden border border-white/10 hover:border-2 hover:border-[#C4B5FD] transition-all duration-300 hover:-translate-y-1"
                 :style="{ animationDelay: `${index * 100}ms` }"
               >
-
-              <div
-                class="p-4 bg-white/5 backdrop-blur-md relative overflow-hidden"
-              >
-                <div class="flex gap-6 relative z-10">
-                  <div
-                    class="w-12 h-16 rounded shadow-lg overflow-hidden flex-shrink-0"
-                  >
-                    <img
-                      :src="source.image"
-                      :alt="source.title"
-                      class="w-full h-full object-cover"
-                    />
-                  </div>
-
-                  <div class="flex-1 min-w-0">
-                    <h4
-                      class="text-white font-bold truncate group-hover:text-cyan-300 transition-colors"
+                <div
+                  class="p-4 bg-white/5 backdrop-blur-md relative overflow-hidden"
+                >
+                  <div class="flex gap-6 relative z-10">
+                    <div
+                      class="w-12 h-16 rounded shadow-lg overflow-hidden flex-shrink-0"
                     >
-                      {{ source.title }}
-                    </h4>
-                    <p class="text-slate-300 text-sm mb-1">
-                      {{ source.author }}
-                    </p>
+                      <img
+                        :src="source.image"
+                        :alt="source.title"
+                        class="w-full h-full object-cover"
+                      />
+                    </div>
 
-                    <div class="flex items-center gap-1.5">
-                      <span
-                        class="text-[10px] font-bold text-cyan-400 uppercase tracking-wider"
-                        >페이지:</span
+                    <div class="flex-1 min-w-0">
+                      <h4
+                        class="text-white font-bold truncate group-hover:text-cyan-300 transition-colors"
                       >
-                      <span class="text-xs text-white/80">{{
-                        source.pages.join(", ")
-                      }}</span>
+                        {{ source.title }}
+                      </h4>
+                      <p class="text-slate-300 text-sm mb-1">
+                        {{ source.author }}
+                      </p>
+
+                      <div class="flex items-center gap-1.5">
+                        <span
+                          class="text-[10px] font-bold text-cyan-400 uppercase tracking-wider"
+                          >페이지:</span
+                        >
+                        <span class="text-xs text-white/80">{{
+                          source.pages.join(", ")
+                        }}</span>
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
 
-              <div class="p-4 bg-[#1E293B] border-t border-white/5 h-full">
-                <p class="text-slate-300 text-sm leading-relaxed italic">
-                  "{{ source.excerpt }}"
-                </p>
-              </div>
+                <div class="p-4 bg-[#1E293B] border-t border-white/5 h-full">
+                  <p class="text-slate-300 text-sm leading-relaxed italic">
+                    "{{ source.excerpt }}"
+                  </p>
+                </div>
               </div>
             </div>
           </div>
