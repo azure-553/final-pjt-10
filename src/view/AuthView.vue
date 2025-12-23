@@ -34,19 +34,29 @@ const handleSubmit = async (e: Event) => {
   e.preventDefault();
 
   if (isLogin.value) {
-    // --- 로그인 로직 (추후 구현 예정) ---
-    console.log("Login logic pending...");
-    alert("로그인 API는 추후 연결 예정입니다.");
-  } else {
-    // --- 회원가입 로직 (연결 완료) ---
+    try {
+      await authStore.login({
+        email: email.value,
+        password: password.value
+      });
 
-    // 1. 유효성 검사
+      // 로그인 성공 시
+      router.push('/');
+    } catch (error: any) {
+      console.error('로그인 에러:', error);
+      let msg = '로그인에 실패했습니다.';
+      if (error.non_field_errors) msg = error.non_field_errors[0];
+      else if (error.detail) msg = error.detail;
+      
+      alert(msg);
+    }
+  } else {
     if (password.value !== confirmPassword.value) {
-      alert("비밀번호가 일치하지 않습니다.");
+      alert('비밀번호가 일치하지 않습니다.');
       return;
     }
     if (!agreeTerms.value) {
-      alert("이용약관에 동의해주세요.");
+      alert('이용약관에 동의해주세요.');
       return;
     }
 
@@ -55,21 +65,18 @@ const handleSubmit = async (e: Event) => {
         email: email.value,
         username: nickname.value,
         password1: password.value,
-        password2: confirmPassword.value,
+        password2: confirmPassword.value
       });
 
-      alert("회원가입이 완료되었습니다!");
-
-      // 3. 성공 시 홈 화면으로 이동 (또는 로그인 화면 유지 등 기획에 따름)
-      // dj-rest-auth registration은 보통 토큰을 바로 주므로 로그인된 상태가 됩니다.
-      router.push("/");
+      alert('회원가입이 완료되었습니다!');
+      
+      router.push('/'); 
+      
     } catch (error: any) {
-      // 4. 에러 처리 (Django 에러 메시지 표시)
-      // 예: { email: ["This email is already taken."] }
-      let message = "회원가입 실패";
-
-      if (typeof error === "object" && error !== null) {
-        // 첫 번째 에러 메시지만 추출해서 보여줌
+      let message = '회원가입 실패';
+      
+      if (typeof error === 'object' && error !== null) {
+        // 첫 번째 에러 메시지만 추출
         const firstKey = Object.keys(error)[0];
         if (firstKey) {
           message = `${firstKey}: ${error[firstKey]}`;
@@ -77,7 +84,6 @@ const handleSubmit = async (e: Event) => {
       } else {
         message = String(error);
       }
-
       alert(message);
     }
   }
