@@ -39,22 +39,21 @@ export interface AIRecommendResponse {
 
 // 4. 도서 상세 정보 (상세 페이지용)
 export interface BookDetail {
+  isbn13: string;
+  title: string;
+  author: string;
+  pub_date: string;
   description: string;
-  tags?: string[];
-  pages: number;
-  language?: string;
-  genre?: string;
-
-  // 날짜는 문자열로 통일 (API의 pub_date와 매핑하기 좋음)
-  published?: string;
-
-  reviews?: Array<{
-    id: number;
-    author: string;
-    date: string;
-    rating: number;
-    content: string;
-  }>;
+  category_name: string;
+  publisher: string;
+  price_standard: number;
+  view_count: number;
+  review_count: number;
+  comment_count: number;
+  link: string;
+  cover: string;
+  customer_review_rank: number;
+  tags: string[];
 }
 
 // 5. 카테고리

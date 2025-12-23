@@ -33,7 +33,7 @@ const routes: Array<RouteRecordRaw> = [
     component: AISearchResultView,
   },
   {
-    path: "/book-detail/:id",
+    path: "/book/:id",
     name: "book-detail",
     component: BookDetailView,
   },
