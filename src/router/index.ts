@@ -38,8 +38,8 @@ const routes: Array<RouteRecordRaw> = [
     component: BookDetailView,
   },
   {
-    path: "/my-page",
-    name: "my-page",
+    path: "/mypage",
+    name: "mypage",
     component: MyPageView,
   },
   {

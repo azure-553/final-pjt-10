@@ -4,6 +4,8 @@ import { ArrowLeft, Edit2, Heart, MessageSquare } from "lucide-vue-next";
 
 // Components
 import MeshBackground from "@/components/design-system/MeshBackground.vue";
+import { useAuthStore } from "@/stores/auth";
+import { onMounted } from "vue";
 
 // Mock Data (실제로는 API나 mockData.ts에서 가져올 데이터)
 const userThreads = [
@@ -50,34 +52,34 @@ const userThreads = [
 ];
 
 const router = useRouter();
+const authStore = useAuthStore(); // 2. Store 사용
+
+// 3. 페이지 진입 시 최신 유저 정보 조회
+onMounted(() => {
+  authStore.fetchCurrentUser();
+});
 
 const goBack = () => router.back();
 </script>
 
 <template>
-  <div
-    class="min-h-screen bg-[#0F172A] relative overflow-x-hidden font-sans pb-20"
-  >
+  <div class="min-h-screen bg-[#0F172A] relative overflow-x-hidden font-sans pb-20">
     <MeshBackground />
 
     <div class="relative z-10">
       <main class="pt-32 px-4 md:px-8">
         <div class="max-w-5xl mx-auto">
-          <button
+          
+          <button 
             @click="goBack"
-            class="flex items-center gap-2 text-slate-300 hover:text-white mb-8 transition-colors group animate-in fade-in slide-in-from-left-4 duration-500"
-            style="letter-spacing: -0.02em"
+            class="flex items-center gap-2 text-slate-300 hover:text-white mb-8 transition-colors group"
           >
-            <ArrowLeft
-              class="w-5 h-5 group-hover:-translate-x-1 transition-transform"
-            />
+            <ArrowLeft class="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
             <span>돌아가기</span>
           </button>
 
-          <div
-            class="mb-12 animate-in fade-in slide-in-from-bottom-4 duration-700"
-          >
-            <div
+          <div class="mb-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
+            <div 
               class="rounded-2xl p-8"
               style="
                 background: rgba(255, 255, 255, 0.05);
@@ -86,120 +88,62 @@ const goBack = () => router.back();
               "
             >
               <div class="flex items-center gap-6">
-                <div
-                  class="w-32 h-32 rounded-full bg-gradient-to-br from-purple-400 to-pink-400 flex items-center justify-center text-white text-4xl font-bold flex-shrink-0 shadow-lg transition-transform hover:scale-105"
+                <div 
+                  class="w-32 h-32 rounded-full bg-gradient-to-br from-purple-400 to-pink-400 flex items-center justify-center text-white text-4xl font-bold flex-shrink-0 shadow-lg"
                 >
-                  김
+                  {{ authStore.user?.username?.[0] || 'U' }}
                 </div>
 
                 <div class="flex-1">
-                  <h1
-                    class="text-3xl text-white mb-2 font-bold"
-                    style="letter-spacing: -0.02em"
-                  >
-                    김싸피
+                  <h1 class="text-3xl text-white mb-2 font-bold tracking-tight">
+                    {{ authStore.user?.username || 'GUEST' }}
                   </h1>
-                  <p
-                    class="text-slate-400 mb-4"
-                    style="letter-spacing: -0.02em"
-                  >
-                    ThRead 멤버 · 2024년 가입
+                  
+                  <p class="text-slate-400 mb-4 tracking-tight">
+                    {{ authStore.user?.email || '로그인이 필요합니다' }}
                   </p>
-
-                  <button
-                    class="px-4 py-2 rounded-xl text-white flex items-center gap-2 transition-all hover:bg-white/20 active:scale-95"
-                    style="
-                      background: rgba(255, 255, 255, 0.1);
-                      backdrop-filter: blur(10px);
-                      border: 1px solid rgba(255, 255, 255, 0.2);
-                      letter-spacing: -0.02em;
-                    "
+                  
+                  <button 
+                    class="px-4 py-2 rounded-xl text-white flex items-center gap-2 transition-all hover:bg-white/20 active:scale-95 border border-white/20"
                   >
                     <Edit2 class="w-4 h-4" />
-                    <span>수정</span>
+                    <span>정보 수정</span>
                   </button>
                 </div>
               </div>
             </div>
           </div>
 
-          <div
-            class="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-200"
-          >
-            <h2
-              class="text-2xl font-bold text-white mb-6"
-              style="letter-spacing: -0.02em"
-            >
+          <div class="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-200">
+            <h2 class="text-2xl font-bold text-white mb-6 tracking-tight">
               내가 작성한 쓰레드
             </h2>
 
             <div class="space-y-4">
-              <div
-                v-for="(thread, index) in userThreads"
+              <div 
+                v-for="(thread, index) in userThreads" 
                 :key="thread.id"
                 class="group cursor-pointer rounded-xl overflow-hidden transition-transform hover:-translate-y-1"
-                :style="{ animationDelay: `${index * 100}ms` }"
               >
-                <div
-                  class="px-6 py-4"
-                  style="
-                    background: #312e81;
-                    border: 1px solid rgba(99, 102, 241, 0.2);
-                    border-bottom: none;
-                  "
-                >
-                  <div class="flex items-center justify-between">
-                    <div>
-                      <h3
-                        class="text-white text-lg font-bold mb-1 group-hover:text-cyan-400 transition-colors"
-                        style="letter-spacing: -0.02em"
-                      >
-                        {{ thread.title }}
-                      </h3>
-                      <div
-                        class="flex items-center gap-3 text-sm text-slate-400"
-                      >
-                        <span>{{ thread.bookTitle }}</span>
-                        <span>·</span>
-                        <span>{{ thread.date }}</span>
-                      </div>
+                <div class="px-6 py-4 bg-[#312E81] border border-indigo-500/20 border-b-0">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h3 class="text-white text-lg font-bold mb-1 group-hover:text-cyan-400 transition-colors">{{ thread.title }}</h3>
+                            <span class="text-sm text-slate-400">{{ thread.bookTitle }} · {{ thread.date }}</span>
+                        </div>
+                        <div class="flex gap-4 text-slate-300">
+                            <span class="flex items-center gap-1"><Heart class="w-4 h-4 text-pink-400"/> {{ thread.likes }}</span>
+                            <span class="flex items-center gap-1"><MessageSquare class="w-4 h-4 text-cyan-400"/> {{ thread.comments }}</span>
+                        </div>
                     </div>
-
-                    <div class="flex items-center gap-4">
-                      <div class="flex items-center gap-1">
-                        <Heart class="w-4 h-4 text-pink-400" />
-                        <span class="text-slate-300 text-sm">{{
-                          thread.likes
-                        }}</span>
-                      </div>
-                      <div class="flex items-center gap-1">
-                        <MessageSquare class="w-4 h-4 text-cyan-400" />
-                        <span class="text-slate-300 text-sm">{{
-                          thread.comments
-                        }}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div
-                  class="px-6 py-4"
-                  style="
-                    background: #1e293b;
-                    border: 1px solid rgba(99, 102, 241, 0.2);
-                    border-top: none;
-                  "
-                >
-                  <p
-                    class="text-slate-300 leading-relaxed"
-                    style="color: #cbd5e1; letter-spacing: -0.02em"
-                  >
-                    {{ thread.content }}
-                  </p>
-                </div>
+                 </div>
+                 <div class="px-6 py-4 bg-[#1E293B] border border-indigo-500/20 border-t-0">
+                    <p class="text-slate-300">{{ thread.content }}</p>
+                 </div>
               </div>
             </div>
           </div>
+
         </div>
       </main>
     </div>

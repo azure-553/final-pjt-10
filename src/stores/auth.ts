@@ -40,6 +40,20 @@ export const useAuthStore = defineStore("auth", () => {
   
   const isAuthenticated = ref(!!localStorage.getItem('accessToken'));
 
+  const fetchCurrentUser = async () => {
+    try {
+      // GET /users/me
+      const { data } = await axios.get<User>('/users/me');
+      
+      user.value = data;
+      localStorage.setItem('user', JSON.stringify(data));
+      
+      return data;
+    } catch (error) {
+      console.error('내 정보 조회 실패:', error);
+    }
+  };
+
   const login = async (payload: LoginRequest) => {
     try {
       // POST /auth/login/
@@ -111,5 +125,6 @@ export const useAuthStore = defineStore("auth", () => {
     logout,
     login,
     updateAccessToken,
+    fetchCurrentUser,
   };
 });
