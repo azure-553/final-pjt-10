@@ -119,7 +119,6 @@ const loadMyData = async () => {
   }
 };
 
-const goBack = () => router.back();
 const formatDate = (dateStr: string) => new Date(dateStr).toLocaleDateString();
 const goToBookDetail = (isbn: string) => router.push(`/book/${isbn}`);
 </script>
@@ -133,15 +132,6 @@ const goToBookDetail = (isbn: string) => router.push(`/book/${isbn}`);
     <div class="relative z-10">
       <main class="pt-32 px-4 md:px-8">
         <div class="max-w-5xl mx-auto">
-          <button
-            @click="goBack"
-            class="flex items-center gap-2 text-slate-300 hover:text-white mb-8 transition-colors group"
-          >
-            <ArrowLeft
-              class="w-5 h-5 group-hover:-translate-x-1 transition-transform"
-            />
-            <span>돌아가기</span>
-          </button>
 
           <div
             class="mb-12 animate-in fade-in slide-in-from-bottom-4 duration-700"

@@ -39,6 +39,24 @@ const newReviewContent = ref("");
 const newReviewRating = ref(0);
 const isSubmitting = ref(false);
 
+const nearbyLibraries = [
+  { id: 1, name: "정독도서관", distance: "1.2km", position: { x: 30, y: 40 } },
+  { id: 2, name: "남산도서관", distance: "2.5km", position: { x: 70, y: 60 } },
+  { id: 3, name: "용산도서관", distance: "3.1km", position: { x: 60, y: 30 } },
+  {
+    id: 4,
+    name: "마포평생학습관",
+    distance: "4.8km",
+    position: { x: 20, y: 70 },
+  },
+  {
+    id: 5,
+    name: "서대문도서관",
+    distance: "5.2km",
+    position: { x: 80, y: 20 },
+  },
+];
+
 // [데이터 로드] 리뷰 목록과 각 리뷰의 댓글을 한 번에 가져옵니다.
 const loadData = async () => {
   try {
@@ -430,7 +448,231 @@ const goBack = () => router.back();
             </div>
           </div>
         </div>
+        <div
+          class="mt-16 animate-in fade-in slide-in-from-bottom-8 duration-1000"
+        >
+          <h2 class="text-2xl font-bold text-white mb-8 tracking-tight">
+            이 책을 만날 수 있는 가까운 도서관
+          </h2>
+
+          <div
+            class="relative h-[500px] rounded-[20px] overflow-hidden border border-white/10 shadow-2xl"
+          >
+            <div
+              class="absolute inset-0"
+              style="
+                background: linear-gradient(
+                    180deg,
+                    rgba(15, 23, 42, 0.95) 0%,
+                    rgba(30, 41, 59, 0.95) 100%
+                  ),
+                  repeating-linear-gradient(
+                    0deg,
+                    transparent,
+                    transparent 50px,
+                    rgba(100, 116, 139, 0.1) 50px,
+                    rgba(100, 116, 139, 0.1) 51px
+                  ),
+                  repeating-linear-gradient(
+                    90deg,
+                    transparent,
+                    transparent 50px,
+                    rgba(100, 116, 139, 0.1) 50px,
+                    rgba(100, 116, 139, 0.1) 51px
+                  );
+              "
+            >
+              <div class="absolute inset-0 opacity-20 pointer-events-none">
+                <div
+                  class="absolute top-1/4 left-1/4 w-32 h-32 rounded-full blur-[20px]"
+                  style="
+                    background: radial-gradient(
+                      circle,
+                      rgba(99, 102, 241, 0.3) 0%,
+                      transparent 70%
+                    );
+                  "
+                ></div>
+                <div
+                  class="absolute bottom-1/3 right-1/3 w-40 h-40 rounded-full blur-[25px]"
+                  style="
+                    background: radial-gradient(
+                      circle,
+                      rgba(6, 182, 212, 0.2) 0%,
+                      transparent 70%
+                    );
+                  "
+                ></div>
+              </div>
+
+              <div
+                class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
+              >
+                <div
+                  class="absolute top-1/2 left-1/2 w-[60px] h-[60px] rounded-full -translate-x-1/2 -translate-y-1/2 animate-pulse-ring"
+                ></div>
+                <div
+                  class="absolute top-1/2 left-1/2 w-[40px] h-[40px] rounded-full -translate-x-1/2 -translate-y-1/2 animate-pulse-ring-inner"
+                ></div>
+                <div
+                  class="absolute top-1/2 left-1/2 w-[24px] h-[24px] rounded-full -translate-x-1/2 -translate-y-1/2 shadow-[0_0_30px_rgba(6,182,212,0.8)]"
+                  style="background: rgba(6, 182, 212, 0.5)"
+                ></div>
+                <div
+                  class="relative w-[18px] h-[18px] rounded-full bg-[#06B6D4] shadow-[0_0_25px_rgba(6,182,212,1),0_0_50px_rgba(6,182,212,0.6)]"
+                ></div>
+              </div>
+
+              <div class="absolute inset-0">
+                <div
+                  v-for="(library, index) in nearbyLibraries"
+                  :key="library.id"
+                  class="absolute cursor-pointer group hover:z-10"
+                  :style="{
+                    left: `${library.position.x}%`,
+                    top: `${library.position.y}%`,
+                    animationDelay: `${index * 0.2}ms`,
+                  }"
+                >
+                  <div
+                    class="relative transition-transform duration-300 group-hover:scale-125"
+                  >
+                    <BookOpen
+                      class="w-8 h-8 text-indigo-500 drop-shadow-[0_0_8px_rgba(99,102,241,0.6)]"
+                    />
+
+                    <div
+                      class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-2 rounded-lg whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
+                      style="
+                        background: rgba(15, 23, 42, 0.95);
+                        backdrop-filter: blur(10px);
+                        border: 1px solid rgba(255, 255, 255, 0.2);
+                      "
+                    >
+                      <p class="text-white text-xs font-bold">
+                        {{ library.name }}
+                      </p>
+                      <p class="text-cyan-400 text-xs">
+                        {{ library.distance }}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                class="absolute right-6 top-6 bottom-6 w-80 rounded-2xl p-6 overflow-y-auto custom-scrollbar border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.3)] animate-in slide-in-from-right-4 duration-700 delay-300"
+                style="
+                  background: rgba(255, 255, 255, 0.05);
+                  backdrop-filter: blur(15px);
+                "
+              >
+                <div class="flex items-center gap-2 mb-6">
+                  <MapPin class="w-5 h-5 text-cyan-400" />
+                  <h3 class="text-lg text-white font-bold">가까운 도서관</h3>
+                </div>
+
+                <div class="space-y-4">
+                  <div
+                    v-for="library in nearbyLibraries.slice(0, 3)"
+                    :key="library.id"
+                    class="p-4 rounded-xl transition-all hover:bg-white/5 border border-white/5 group"
+                    style="background: rgba(0, 0, 0, 0.2)"
+                  >
+                    <h4 class="text-white mb-2 font-medium">
+                      {{ library.name }}
+                    </h4>
+                    <div class="flex items-center justify-between">
+                      <div class="flex items-center gap-2">
+                        <Navigation class="w-4 h-4 text-cyan-400" />
+                        <span class="text-cyan-400 text-sm">{{
+                          library.distance
+                        }}</span>
+                      </div>
+                      <button
+                        class="px-4 py-1.5 rounded-lg text-white text-xs border border-white/30 bg-white/5 hover:bg-indigo-500/20 hover:border-indigo-500 hover:shadow-[0_0_15px_rgba(99,102,241,0.3)] transition-all"
+                      >
+                        길찾기
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="mt-6 pt-6 border-t border-slate-700/50">
+                  <p class="text-slate-400 text-xs text-center">
+                    실시간 도서 재고 확인은<br />각 도서관에 문의하세요
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </main>
     </div>
   </div>
 </template>
+
+<style scoped>
+/* React framer-motion 애니메이션을 CSS Keyframes로 구현 */
+
+@keyframes pulse-ring {
+  0% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0.7;
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.8);
+    opacity: 0.3;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0.7;
+  }
+}
+
+@keyframes pulse-ring-inner {
+  0% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0.6;
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(2.2);
+    opacity: 0;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0.6;
+  }
+}
+
+.animate-pulse-ring {
+  background: radial-gradient(
+    circle,
+    rgba(6, 182, 212, 0.6) 0%,
+    rgba(6, 182, 212, 0.2) 40%,
+    transparent 70%
+  );
+  filter: blur(8px);
+  animation: pulse-ring 2.5s infinite ease-in-out;
+}
+
+.animate-pulse-ring-inner {
+  background: rgba(6, 182, 212, 0.4);
+  animation: pulse-ring-inner 2s infinite ease-in-out;
+}
+
+/* 스크롤바 커스텀 */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.05);
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 3px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+</style>
