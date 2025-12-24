@@ -31,3 +31,18 @@ export const createReview = async (payload: {
   const { data } = await axios.post<Review>("/reviews/", payload);
   return data;
 };
+
+export const fetchComments = async (reviewId: number): Promise<Comment[]> => {
+  const { data } = await axios.get<Comment[]>("/comments/", {
+    params: { review: reviewId },
+  });
+  return data;
+};
+
+export const createComment = async (payload: {
+  review: number;
+  content: string;
+}): Promise<Comment> => {
+  const { data } = await axios.post<Comment>("/comments/", payload);
+  return data;
+};

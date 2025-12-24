@@ -2,40 +2,44 @@
 import { ref, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import {
+  ArrowLeft,
   Star,
-  BookOpen,
-  Calendar,
-  Tag,
+  MessageSquare,
+  Heart,
+  CornerDownRight,
+  User,
 } from "lucide-vue-next";
 
 import MeshBackground from "@/components/design-system/MeshBackground.vue";
 
 import { useAuthStore } from "@/stores/auth";
-import { fetchBookDetail, fetchReviews, createReview } from "@/api/books";
-import type { BookDetail, Review } from "@/types";
+import {
+  fetchBookDetail,
+  fetchReviews,
+  createReview,
+  fetchComments,
+  createComment,
+} from "@/api/books";
+import type { BookDetail, Review, Comment } from "@/types";
 
 const route = useRoute();
-
+const router = useRouter();
 const authStore = useAuthStore();
-// URL 파라미터에서 ISBN 가져오기
+
 const isbn = route.params.id as string;
 
 const book = ref<BookDetail | null>(null);
+const reviews = ref<Review[]>([]);
 const isLoading = ref(true);
 const error = ref<string | null>(null);
 
-// 댓글 상태 (아직 API 없음 - UI만 유지)
-const commentText = ref("");
-const isCommentFocused = ref(false);
-
-const reviews = ref<Review[]>([]);
 const newReviewContent = ref("");
 const newReviewRating = ref(0);
+const isSubmitting = ref(false);
 
 const loadData = async () => {
   try {
     isLoading.value = true;
-    // 책 정보와 리뷰 목록을 병렬로 호출
     const [bookData, reviewsData] = await Promise.all([
       fetchBookDetail(isbn),
       fetchReviews({ book: isbn }),
@@ -55,45 +59,94 @@ onMounted(() => {
   loadData();
 });
 
-// 리뷰 작성
 const submitReview = async () => {
   if (!authStore.isAuthenticated) {
     alert("로그인이 필요한 서비스입니다.");
+    router.push("/auth");
     return;
   }
   if (newReviewRating.value === 0) {
     alert("평점을 선택해주세요.");
     return;
   }
+  if (!newReviewContent.value.trim()) {
+    alert("내용을 입력해주세요.");
+    return;
+  }
 
   try {
+    isSubmitting.value = true;
     const newReview = await createReview({
       book: isbn,
       content: newReviewContent.value,
       rating: newReviewRating.value,
     });
 
-    // 목록 갱신 (맨 앞에 추가)
     reviews.value.unshift(newReview);
-
-    // 폼 초기화
     newReviewContent.value = "";
     newReviewRating.value = 0;
     alert("리뷰가 등록되었습니다.");
-  } catch (err) {
-    console.error(err);
-    alert("리뷰 등록에 실패했습니다.");
+  } catch (err: any) {
+    if (err.response && err.response.data && Array.isArray(err.response.data)) {
+      alert(err.response.data[0]);
+    } else {
+      alert("리뷰 등록에 실패했습니다.");
+    }
+  } finally {
+    isSubmitting.value = false;
   }
 };
 
-// 날짜 포맷팅 헬퍼
-const formatDate = (dateStr: string) => {
-  return new Date(dateStr).toLocaleDateString();
+const toggleComments = async (review: Review) => {
+  review.showComments = !review.showComments;
+
+  // 댓글창 열 때 데이터 로드 (없거나 갱신 필요 시)
+  if (review.showComments) {
+    try {
+      const comments = await fetchComments(review.id);
+      review.comments = comments as unknown as Comment[];
+    } catch (err) {
+      console.error("댓글 로드 실패", err);
+    }
+  }
 };
 
-const addToLibrary = () => {
-  alert("도서관 담기 기능은 준비 중입니다.");
+const submitComment = async (review: Review) => {
+  if (!authStore.isAuthenticated) {
+    alert("로그인이 필요한 서비스입니다.");
+    router.push("/auth");
+    return;
+  }
+
+  const content = review.newCommentContent?.trim();
+  if (!content) return;
+
+  try {
+    review.isSubmittingComment = true;
+    const newComment = await createComment({
+      review: review.id,
+      content: content,
+    });
+
+    if (!review.comments) review.comments = [];
+    review.comments.push(newComment as unknown as Comment);
+
+    review.newCommentContent = "";
+  } catch (err) {
+    console.error("댓글 작성 실패", err);
+    alert("댓글 등록 중 오류가 발생했습니다.");
+  } finally {
+    review.isSubmittingComment = false;
+  }
 };
+
+const formatDate = (dateStr: string) => new Date(dateStr).toLocaleDateString();
+const formatTime = (dateStr: string) => {
+  const date = new Date(dateStr);
+  return `${date.getHours()}:${date.getMinutes().toString().padStart(2, "0")}`;
+};
+const addToLibrary = () => alert("준비 중인 기능입니다.");
+const goBack = () => router.back();
 </script>
 
 <template>
@@ -104,223 +157,254 @@ const addToLibrary = () => {
 
     <div class="relative z-10">
       <main class="pt-32 px-4 md:px-8">
-        <div class="max-w-6xl mx-auto">
+        <div class="max-w-4xl mx-auto">
+          <button
+            @click="goBack"
+            class="flex items-center gap-2 text-slate-300 hover:text-white mb-8 transition-colors"
+          >
+            <ArrowLeft class="w-5 h-5" />
+            <span>돌아가기</span>
+          </button>
+
           <div
             v-if="isLoading"
-            class="animate-pulse flex flex-col md:flex-row gap-8"
+            class="animate-pulse text-center py-20 text-slate-500"
           >
-            <div
-              class="w-full md:w-1/3 aspect-[2/3] bg-white/5 rounded-xl"
-            ></div>
-            <div class="w-full md:w-2/3 space-y-4">
-              <div class="h-10 bg-white/5 rounded w-3/4"></div>
-              <div class="h-6 bg-white/5 rounded w-1/2"></div>
-              <div class="h-32 bg-white/5 rounded w-full mt-8"></div>
-            </div>
+            Loading...
           </div>
-
-          <div v-else-if="error" class="text-center py-20 text-slate-400">
-            <p>{{ error }}</p>
-            <button
-              @click="loadData"
-              class="mt-4 text-cyan-400 hover:underline"
-            >
-              다시 시도
-            </button>
+          <div v-else-if="error" class="text-center py-20 text-red-400">
+            {{ error }}
           </div>
 
           <div v-else-if="book">
             <div
-              class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12 animate-in fade-in slide-in-from-bottom-4 duration-700"
+              class="flex flex-col md:flex-row gap-8 mb-12 animate-in fade-in slide-in-from-bottom-4"
             >
-              <div class="md:col-span-1">
-                <div
-                  class="relative rounded-xl overflow-hidden aspect-[2/3] shadow-2xl shadow-black/50 border border-white/10"
-                >
-                  <img
-                    :src="book.cover"
-                    :alt="book.title"
-                    class="w-full h-full object-cover"
-                  />
-                </div>
+              <div
+                class="w-full md:w-48 aspect-[2/3] flex-shrink-0 rounded-xl overflow-hidden shadow-2xl border border-white/10"
+              >
+                <img :src="book.cover" class="w-full h-full object-cover" />
               </div>
-
-              <div class="md:col-span-2 flex flex-col justify-center">
-                <div class="mb-2">
-                  <span class="text-cyan-400 text-sm font-medium">{{
-                    book.category_name
-                  }}</span>
+              <div class="flex-1 py-2">
+                <div class="text-cyan-400 text-sm font-medium mb-2">
+                  {{ book.category_name }}
                 </div>
                 <h1
-                  class="text-4xl md:text-5xl font-bold text-white mb-3 tracking-tight leading-tight"
+                  class="text-3xl md:text-4xl font-bold text-white mb-2 leading-tight"
                 >
                   {{ book.title }}
                 </h1>
-                <p class="text-xl text-slate-300 mb-6">{{ book.author }}</p>
-
-                <div class="flex flex-wrap gap-4 mb-8 text-slate-300 text-sm">
-                  <div
-                    class="flex items-center gap-2 bg-white/5 px-3 py-1.5 rounded-lg border border-white/10"
-                  >
-                    <BookOpen class="w-4 h-4 text-indigo-400" />
-                    <span>{{ book.publisher }}</span>
-                  </div>
-                  <div
-                    class="flex items-center gap-2 bg-white/5 px-3 py-1.5 rounded-lg border border-white/10"
-                  >
-                    <Calendar class="w-4 h-4 text-indigo-400" />
-                    <span>{{ book.pub_date }}</span>
-                  </div>
-                  <div
-                    class="flex items-center gap-2 bg-white/5 px-3 py-1.5 rounded-lg border border-white/10"
-                  >
-                    <Star class="w-4 h-4 text-yellow-400 fill-yellow-400" />
-                    <span>평점 {{ book.customer_review_rank }} / 10</span>
-                  </div>
-                </div>
-
-                <div class="flex flex-wrap gap-2 mb-8">
-                  <span
-                    v-for="tag in book.tags"
-                    :key="tag"
-                    class="text-xs px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 flex items-center gap-1"
-                  >
-                    <Tag class="w-3 h-3" /> {{ tag }}
-                  </span>
-                </div>
-
+                <p class="text-lg text-slate-300 mb-6">{{ book.author }}</p>
                 <div class="flex gap-3">
                   <button
                     @click="addToLibrary"
-                    class="px-8 py-3 rounded-xl text-white bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 transition-all shadow-lg font-medium"
+                    class="px-6 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium transition-colors"
                   >
                     도서관에 추가
                   </button>
                   <a
                     :href="book.link"
                     target="_blank"
-                    class="px-6 py-3 rounded-xl text-slate-300 border border-white/20 hover:bg-white/5 transition-colors"
+                    class="px-6 py-2.5 rounded-lg border border-white/20 text-slate-300 hover:bg-white/5 transition-colors"
                   >
-                    구매 링크
+                    구매하기
                   </a>
                 </div>
               </div>
             </div>
 
             <div
-              class="rounded-2xl p-8 mb-12 bg-white/5 backdrop-blur-md border border-white/10 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-100"
+              class="bg-white/5 rounded-2xl p-6 mb-12 border border-white/10"
             >
-              <h2 class="text-2xl font-bold text-white mb-4">책 소개</h2>
-              <p
-                class="text-slate-300 leading-relaxed text-lg whitespace-pre-line"
-              >
+              <h3 class="text-lg font-bold text-white mb-3">책 소개</h3>
+              <p class="text-slate-300 leading-relaxed">
                 {{ book.description }}
               </p>
             </div>
 
             <div
-              class="mb-12 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-200"
+              class="bg-[#1E293B]/80 backdrop-blur-md rounded-2xl p-6 mb-10 border border-white/10 shadow-lg"
             >
-              <h2 class="text-2xl font-bold text-white mb-6">독자 리뷰</h2>
-
-              <div
-                class="bg-[#1E293B] rounded-2xl p-6 mb-8 border border-white/10"
-              >
-                <div class="flex gap-1 mb-4">
-                  <button
-                    v-for="star in 5"
-                    :key="star"
-                    @click="newReviewRating = star * 2"
-                    class="transition-transform hover:scale-110"
-                  >
-                    <Star
-                      class="w-6 h-6"
-                      :class="
-                        star * 2 <= newReviewRating
-                          ? 'text-yellow-400 fill-yellow-400'
-                          : 'text-slate-600'
-                      "
-                    />
-                  </button>
-                  <span class="ml-2 text-sm text-slate-400">
-                    {{ newReviewRating }}점
-                  </span>
-                </div>
-
+              <div class="mb-2 text-sm text-slate-400 font-medium">
+                평점 선택
+              </div>
+              <div class="flex gap-1 mb-4">
+                <button
+                  v-for="star in 5"
+                  :key="star"
+                  @click="newReviewRating = star * 2"
+                  class="hover:scale-110 transition-transform"
+                >
+                  <Star
+                    class="w-6 h-6"
+                    :class="
+                      star * 2 <= newReviewRating
+                        ? 'text-yellow-400 fill-yellow-400'
+                        : 'text-slate-600'
+                    "
+                  />
+                </button>
+              </div>
+              <div class="relative">
                 <textarea
                   v-model="newReviewContent"
                   placeholder="이 책에 대한 당신만의 통찰(리뷰)을 들려주세요."
-                  class="w-full bg-[#0F172A] rounded-xl p-4 text-white placeholder:text-slate-500 outline-none border border-white/5 focus:border-cyan-500/50 transition-colors min-h-[100px] mb-4"
+                  class="w-full bg-[#0F172A] rounded-xl p-4 text-white placeholder:text-slate-500 outline-none border border-white/5 focus:border-cyan-500/50 transition-colors min-h-[100px] pb-12 resize-none"
                 ></textarea>
-
-                <div class="flex justify-end">
-                  <button
-                    @click="submitReview"
-                    class="px-6 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium transition-colors"
-                  >
-                    기록하기
-                  </button>
-                </div>
+                <button
+                  @click="submitReview"
+                  :disabled="isSubmitting"
+                  class="absolute bottom-3 right-3 px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition-colors disabled:opacity-50"
+                >
+                  기록하기
+                </button>
               </div>
+            </div>
 
-              <div class="space-y-4">
+            <div class="animate-in fade-in slide-in-from-bottom-4 delay-200">
+              <h2
+                class="text-xl font-bold text-white mb-6 flex items-center gap-2"
+              >
+                인사이트 및 토론
+                <span
+                  class="px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 text-sm"
+                  >{{ reviews.length }}</span
+                >
+              </h2>
+
+              <div class="space-y-6">
                 <div
                   v-for="review in reviews"
                   :key="review.id"
-                  class="bg-white/5 rounded-2xl p-6 border border-white/5"
+                  class="rounded-2xl overflow-hidden shadow-lg transition-all"
                 >
-                  <div class="flex justify-between items-start mb-3">
-                    <div class="flex items-center gap-3">
-                      <div
-                        class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-400 to-purple-400 flex items-center justify-center text-white font-bold"
-                      >
-                        {{ review.author_name[0] }}
+                  <div class="p-6 bg-[#312E81] border border-indigo-500/20">
+                    <div class="flex justify-between items-start mb-4">
+                      <div class="flex items-center gap-3">
+                        <div
+                          class="w-10 h-10 rounded-full bg-gradient-to-br from-purple-400 to-indigo-400 flex items-center justify-center text-white font-bold shadow-sm"
+                        >
+                          {{ review.author_name[0] }}
+                        </div>
+                        <div>
+                          <div class="text-white font-bold text-sm">
+                            {{ review.author_name }}
+                          </div>
+                          <div class="text-xs text-indigo-200">
+                            {{ formatDate(review.created_at) }}
+                          </div>
+                        </div>
                       </div>
-                      <div>
-                        <div class="text-white font-medium">
-                          {{ review.author_name }}
-                        </div>
-                        <div class="text-xs text-slate-400">
-                          {{ formatDate(review.created_at) }}
-                        </div>
+                      <div class="flex gap-0.5">
+                        <Star
+                          v-for="n in 5"
+                          :key="n"
+                          class="w-4 h-4"
+                          :class="
+                            n * 2 <= review.rating
+                              ? 'text-yellow-400 fill-yellow-400'
+                              : 'text-indigo-900/50'
+                          "
+                        />
                       </div>
                     </div>
-                    <div class="flex gap-0.5">
-                      <Star
-                        v-for="n in 5"
-                        :key="n"
-                        class="w-4 h-4"
+
+                    <p
+                      class="text-indigo-50 leading-relaxed mb-4 whitespace-pre-wrap"
+                    >
+                      {{ review.content }}
+                    </p>
+
+                    <div
+                      class="flex items-center gap-4 pt-4 border-t border-indigo-400/20"
+                    >
+                      <button
+                        class="flex items-center gap-1.5 text-xs font-medium text-indigo-200 hover:text-white transition-colors"
+                      >
+                        <Heart
+                          class="w-4 h-4"
+                          :class="
+                            review.is_liked ? 'fill-pink-400 text-pink-400' : ''
+                          "
+                        />
+                        좋아요 {{ review.like_count }}
+                      </button>
+                      <button
+                        @click="toggleComments(review)"
+                        class="flex items-center gap-1.5 text-xs font-medium transition-colors hover:text-white"
                         :class="
-                          n <= review.rating
-                            ? 'text-yellow-400 fill-yellow-400'
-                            : 'text-slate-700'
+                          review.showComments ? 'text-white' : 'text-indigo-200'
                         "
-                      />
+                      >
+                        <MessageSquare class="w-4 h-4" />
+                        {{ review.showComments ? "답글 닫기" : "답글 달기" }}
+                      </button>
                     </div>
                   </div>
-
-                  <p class="text-slate-300 leading-relaxed">
-                    {{ review.content }}
-                  </p>
 
                   <div
-                    class="mt-4 flex items-center gap-2 text-sm text-slate-500"
+                    v-if="review.showComments"
+                    class="bg-[#1E293B] border-t border-white/5 p-4 animate-in slide-in-from-top-2"
                   >
-                    <Heart
-                      class="w-4 h-4"
-                      :class="
-                        review.is_liked ? 'text-pink-500 fill-pink-500' : ''
-                      "
-                    />
-                    <span>{{ review.like_count }}명이 공감함</span>
-                  </div>
-                </div>
+                    <div class="text-xs text-slate-400 mb-3 px-1">
+                      댓글 {{ review.comments ? review.comments.length : 0 }}개
+                    </div>
 
-                <div
-                  v-if="reviews.length === 0"
-                  class="text-center py-8 text-slate-500"
-                >
-                  아직 작성된 리뷰가 없습니다. 첫 번째 기록을 남겨보세요.
+                    <div
+                      v-if="review.comments && review.comments.length > 0"
+                      class="space-y-3 mb-4"
+                    >
+                      <div
+                        v-for="comment in review.comments"
+                        :key="comment.id"
+                        class="flex gap-3 group"
+                      >
+                        <div
+                          class="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-slate-300 flex-shrink-0 mt-1"
+                        >
+                          <User class="w-4 h-4" />
+                        </div>
+
+                        <div class="flex-1">
+                          <div class="flex items-baseline gap-2 mb-1">
+                            <span class="text-sm font-bold text-slate-200">{{
+                              comment.author_name
+                            }}</span>
+                            <span class="text-xs text-slate-500">{{
+                              formatTime(comment.created_at)
+                            }}</span>
+                          </div>
+                          <p class="text-sm text-slate-300 leading-relaxed">
+                            {{ comment.content }}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 mt-2">
+                      <div
+                        class="w-8 h-8 rounded-full bg-indigo-500 flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
+                      >
+                        {{ authStore.user?.username?.[0] || "U" }}
+                      </div>
+                      <div class="flex-1 relative">
+                        <input
+                          v-model="review.newCommentContent"
+                          @keyup.enter="submitComment(review)"
+                          type="text"
+                          placeholder="댓글을 입력하세요..."
+                          class="w-full bg-[#0F172A] border border-white/10 rounded-full px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-indigo-500 transition-colors pr-10"
+                        />
+                        <button
+                          @click="submitComment(review)"
+                          :disabled="review.isSubmittingComment"
+                          class="absolute right-1.5 top-1.5 w-7 h-7 rounded-full bg-indigo-600 hover:bg-indigo-500 flex items-center justify-center text-white transition-colors disabled:opacity-50"
+                        >
+                          <CornerDownRight class="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>

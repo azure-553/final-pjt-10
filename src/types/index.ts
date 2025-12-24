@@ -99,16 +99,32 @@ export interface UserProfile {
     type?: "review" | "thread";
   }>;
 }
-
-export interface Review {
+// [New] 댓글 인터페이스
+export interface Comment {
   id: number;
-  book: string; // ISBN
   author_name: string;
   content: string;
-  rating: number; // 0 ~ 10
+  created_at: string;
+  review: number; // 부모 리뷰 ID
+}
+
+// [Update] Review 인터페이스
+export interface Review {
+  id: number;
+  book: string;
+  author_name: string;
+  content: string;
+  rating: number;
   like_count: number;
   is_liked: boolean;
-  comments: any[]; // 리뷰에 달린 대댓글 (현재는 빈 배열)
+
+  comments: Comment[]; // 댓글 목록
+
   created_at: string;
   updated_at: string;
+
+  // [UI 제어용 필드]
+  showComments?: boolean; // 댓글 창 열림 여부
+  newCommentContent?: string; // 댓글 작성 내용
+  isSubmittingComment?: boolean; // 댓글 제출 중 로딩 상태
 }
