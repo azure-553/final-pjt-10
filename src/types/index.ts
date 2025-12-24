@@ -128,3 +128,14 @@ export interface Review {
   newCommentContent?: string; // 댓글 작성 내용
   isSubmittingComment?: boolean; // 댓글 제출 중 로딩 상태
 }
+
+// 7. 도서관 정보
+export interface Library {
+  id: number;
+  name: string;
+  lat: number;
+  lng: number;
+  address?: string;
+  distance?: string;
+  distanceValue?: number; // 추가 필요
+}
