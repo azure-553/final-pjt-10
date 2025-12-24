@@ -4,10 +4,12 @@ import { useRoute, useRouter } from "vue-router";
 import {
   ArrowLeft,
   Star,
-  MessageSquare,
   Heart,
   CornerDownRight,
   User,
+  BookOpen,
+  Calendar,
+  Tag,
 } from "lucide-vue-next";
 
 import MeshBackground from "@/components/design-system/MeshBackground.vue";
@@ -37,9 +39,12 @@ const newReviewContent = ref("");
 const newReviewRating = ref(0);
 const isSubmitting = ref(false);
 
+// [데이터 로드] 리뷰 목록과 각 리뷰의 댓글을 한 번에 가져옵니다.
 const loadData = async () => {
   try {
     isLoading.value = true;
+
+    // 1. 책 정보와 리뷰 목록 조회
     const [bookData, reviewsData] = await Promise.all([
       fetchBookDetail(isbn),
       fetchReviews({ book: isbn }),
@@ -47,6 +52,21 @@ const loadData = async () => {
 
     book.value = bookData;
     reviews.value = reviewsData;
+
+    // 2. 각 리뷰의 댓글 데이터 병렬 로드 (Eager Loading)
+    if (reviews.value.length > 0) {
+      await Promise.all(
+        reviews.value.map(async (review) => {
+          try {
+            const comments = await fetchComments(review.id);
+            review.comments = comments as unknown as Comment[];
+          } catch (err) {
+            console.error(`리뷰 ${review.id} 댓글 로드 실패`, err);
+            review.comments = [];
+          }
+        })
+      );
+    }
   } catch (err) {
     console.error(err);
     error.value = "정보를 불러오는데 실패했습니다.";
@@ -59,6 +79,7 @@ onMounted(() => {
   loadData();
 });
 
+// [리뷰 작성]
 const submitReview = async () => {
   if (!authStore.isAuthenticated) {
     alert("로그인이 필요한 서비스입니다.");
@@ -82,7 +103,9 @@ const submitReview = async () => {
       rating: newReviewRating.value,
     });
 
+    newReview.comments = [];
     reviews.value.unshift(newReview);
+
     newReviewContent.value = "";
     newReviewRating.value = 0;
     alert("리뷰가 등록되었습니다.");
@@ -94,20 +117,6 @@ const submitReview = async () => {
     }
   } finally {
     isSubmitting.value = false;
-  }
-};
-
-const toggleComments = async (review: Review) => {
-  review.showComments = !review.showComments;
-
-  // 댓글창 열 때 데이터 로드 (없거나 갱신 필요 시)
-  if (review.showComments) {
-    try {
-      const comments = await fetchComments(review.id);
-      review.comments = comments as unknown as Comment[];
-    } catch (err) {
-      console.error("댓글 로드 실패", err);
-    }
   }
 };
 
@@ -273,138 +282,149 @@ const goBack = () => router.back();
               </h2>
 
               <div class="space-y-6">
-                <div
-                  v-for="review in reviews"
-                  :key="review.id"
-                  class="rounded-2xl overflow-hidden shadow-lg transition-all"
-                >
-                  <div class="p-6 bg-[#312E81] border border-indigo-500/20">
-                    <div class="flex justify-between items-start mb-4">
-                      <div class="flex items-center gap-3">
-                        <div
-                          class="w-10 h-10 rounded-full bg-gradient-to-br from-purple-400 to-indigo-400 flex items-center justify-center text-white font-bold shadow-sm"
-                        >
-                          {{ review.author_name[0] }}
-                        </div>
-                        <div>
-                          <div class="text-white font-bold text-sm">
-                            {{ review.author_name }}
-                          </div>
-                          <div class="text-xs text-indigo-200">
-                            {{ formatDate(review.created_at) }}
-                          </div>
-                        </div>
-                      </div>
-                      <div class="flex gap-0.5">
-                        <Star
-                          v-for="n in 5"
-                          :key="n"
-                          class="w-4 h-4"
-                          :class="
-                            n * 2 <= review.rating
-                              ? 'text-yellow-400 fill-yellow-400'
-                              : 'text-indigo-900/50'
-                          "
-                        />
-                      </div>
-                    </div>
-
-                    <p
-                      class="text-indigo-50 leading-relaxed mb-4 whitespace-pre-wrap"
-                    >
-                      {{ review.content }}
-                    </p>
-
-                    <div
-                      class="flex items-center gap-4 pt-4 border-t border-indigo-400/20"
-                    >
-                      <button
-                        class="flex items-center gap-1.5 text-xs font-medium text-indigo-200 hover:text-white transition-colors"
-                      >
-                        <Heart
-                          class="w-4 h-4"
-                          :class="
-                            review.is_liked ? 'fill-pink-400 text-pink-400' : ''
-                          "
-                        />
-                        좋아요 {{ review.like_count }}
-                      </button>
-                      <button
-                        @click="toggleComments(review)"
-                        class="flex items-center gap-1.5 text-xs font-medium transition-colors hover:text-white"
-                        :class="
-                          review.showComments ? 'text-white' : 'text-indigo-200'
-                        "
-                      >
-                        <MessageSquare class="w-4 h-4" />
-                        {{ review.showComments ? "답글 닫기" : "답글 달기" }}
-                      </button>
-                    </div>
-                  </div>
-
+                <template v-if="reviews.length > 0">
                   <div
-                    v-if="review.showComments"
-                    class="bg-[#1E293B] border-t border-white/5 p-4 animate-in slide-in-from-top-2"
+                    v-for="review in reviews"
+                    :key="review.id"
+                    class="rounded-2xl overflow-hidden shadow-lg transition-all"
                   >
-                    <div class="text-xs text-slate-400 mb-3 px-1">
-                      댓글 {{ review.comments ? review.comments.length : 0 }}개
-                    </div>
-
-                    <div
-                      v-if="review.comments && review.comments.length > 0"
-                      class="space-y-3 mb-4"
-                    >
-                      <div
-                        v-for="comment in review.comments"
-                        :key="comment.id"
-                        class="flex gap-3 group"
-                      >
-                        <div
-                          class="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-slate-300 flex-shrink-0 mt-1"
-                        >
-                          <User class="w-4 h-4" />
-                        </div>
-
-                        <div class="flex-1">
-                          <div class="flex items-baseline gap-2 mb-1">
-                            <span class="text-sm font-bold text-slate-200">{{
-                              comment.author_name
-                            }}</span>
-                            <span class="text-xs text-slate-500">{{
-                              formatTime(comment.created_at)
-                            }}</span>
+                    <div class="p-6 bg-[#312E81] border border-indigo-500/20">
+                      <div class="flex justify-between items-start mb-4">
+                        <div class="flex items-center gap-3">
+                          <div
+                            class="w-10 h-10 rounded-full bg-gradient-to-br from-purple-400 to-indigo-400 flex items-center justify-center text-white font-bold shadow-sm"
+                          >
+                            {{ review.author_name[0] }}
                           </div>
-                          <p class="text-sm text-slate-300 leading-relaxed">
-                            {{ comment.content }}
-                          </p>
+                          <div>
+                            <div class="text-white font-bold text-sm">
+                              {{ review.author_name }}
+                            </div>
+                            <div class="text-xs text-indigo-200">
+                              {{ formatDate(review.created_at) }}
+                            </div>
+                          </div>
+                        </div>
+                        <div class="flex gap-0.5">
+                          <Star
+                            v-for="n in 5"
+                            :key="n"
+                            class="w-4 h-4"
+                            :class="
+                              n * 2 <= review.rating
+                                ? 'text-yellow-400 fill-yellow-400'
+                                : 'text-indigo-900/50'
+                            "
+                          />
                         </div>
                       </div>
-                    </div>
 
-                    <div class="flex items-center gap-2 mt-2">
-                      <div
-                        class="w-8 h-8 rounded-full bg-indigo-500 flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
+                      <p
+                        class="text-indigo-50 leading-relaxed mb-4 whitespace-pre-wrap"
                       >
-                        {{ authStore.user?.username?.[0] || "U" }}
-                      </div>
-                      <div class="flex-1 relative">
-                        <input
-                          v-model="review.newCommentContent"
-                          @keyup.enter="submitComment(review)"
-                          type="text"
-                          placeholder="댓글을 입력하세요..."
-                          class="w-full bg-[#0F172A] border border-white/10 rounded-full px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-indigo-500 transition-colors pr-10"
-                        />
+                        {{ review.content }}
+                      </p>
+
+                      <div
+                        class="flex items-center gap-4 pt-4 border-t border-indigo-400/20"
+                      >
                         <button
-                          @click="submitComment(review)"
-                          :disabled="review.isSubmittingComment"
-                          class="absolute right-1.5 top-1.5 w-7 h-7 rounded-full bg-indigo-600 hover:bg-indigo-500 flex items-center justify-center text-white transition-colors disabled:opacity-50"
+                          class="flex items-center gap-1.5 text-xs font-medium text-indigo-200 hover:text-white transition-colors"
+                        >
+                          <Heart
+                            class="w-4 h-4"
+                            :class="
+                              review.is_liked
+                                ? 'fill-pink-400 text-pink-400'
+                                : ''
+                            "
+                          />
+                          좋아요 {{ review.like_count }}
+                        </button>
+                        <div
+                          class="flex items-center gap-1.5 text-xs font-medium text-indigo-200"
                         >
                           <CornerDownRight class="w-4 h-4" />
-                        </button>
+                          댓글
+                          {{ review.comments ? review.comments.length : 0 }}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="bg-[#1E293B] border-t border-white/5 p-4">
+                      <div
+                        v-if="review.comments && review.comments.length > 0"
+                        class="space-y-3 mb-4"
+                      >
+                        <div
+                          v-for="comment in review.comments"
+                          :key="comment.id"
+                          class="flex gap-3 group"
+                        >
+                          <div
+                            class="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-slate-300 flex-shrink-0 mt-1"
+                          >
+                            <User class="w-4 h-4" />
+                          </div>
+
+                          <div class="flex-1">
+                            <div class="flex items-baseline gap-2 mb-1">
+                              <span class="text-sm font-bold text-slate-200">{{
+                                comment.author_name
+                              }}</span>
+                              <span class="text-xs text-slate-500">{{
+                                formatTime(comment.created_at)
+                              }}</span>
+                            </div>
+                            <p class="text-sm text-slate-300 leading-relaxed">
+                              {{ comment.content }}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div v-else class="text-xs text-slate-600 mb-4 px-1">
+                        아직 댓글이 없습니다.
+                      </div>
+
+                      <div class="flex items-center gap-2 mt-2">
+                        <div
+                          class="w-8 h-8 rounded-full bg-indigo-500 flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
+                        >
+                          {{ authStore.user?.username?.[0] || "U" }}
+                        </div>
+                        <div class="flex-1 relative">
+                          <input
+                            v-model="review.newCommentContent"
+                            @keyup.enter="submitComment(review)"
+                            type="text"
+                            placeholder="댓글을 입력하세요..."
+                            class="w-full bg-[#0F172A] border border-white/10 rounded-full px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-indigo-500 transition-colors pr-10"
+                          />
+                          <button
+                            @click="submitComment(review)"
+                            :disabled="review.isSubmittingComment"
+                            class="absolute right-1.5 top-1.5 w-7 h-7 rounded-full bg-indigo-600 hover:bg-indigo-500 flex items-center justify-center text-white transition-colors disabled:opacity-50"
+                          >
+                            <CornerDownRight class="w-4 h-4" />
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </div>
+                </template>
+
+                <div
+                  v-else
+                  class="flex flex-col items-center justify-center py-20 bg-[#1E293B]/50 rounded-2xl border border-white/5"
+                >
+                  <BookOpen
+                    class="w-16 h-16 text-slate-600 mb-4 stroke-[1.5]"
+                  />
+                  <h3 class="text-xl font-bold text-white mb-2">
+                    리뷰가 없습니다
+                  </h3>
+                  <p class="text-slate-400">첫 리뷰를 남겨보세요.</p>
                 </div>
               </div>
             </div>
