@@ -1,10 +1,14 @@
 <script setup lang="ts">
 import { useTitle } from "@vueuse/core";
-import { watch, onMounted, onUnmounted, ref } from "vue";
-import { useRouter } from "vue-router";
+import { watch, onMounted, onUnmounted, ref, computed } from "vue";
+import { useRouter, useRoute } from "vue-router";
 import GlassNavBar from "@/components/layout/GlassNavBar.vue";
 
 const router = useRouter();
+const route = useRoute();
+
+// AuthView 페이지에서는 NavBar를 숨김
+const showNavBar = computed(() => route.path !== "/auth");
 
 // 이벤트 핸들러 정의
 const handleProfileClick = () => {
@@ -47,6 +51,7 @@ watch(isHidden, (hidden) => {
 
 <template>
   <GlassNavBar
+    v-if="showNavBar"
     @profile-click="handleProfileClick"
     @my-page-click="handleMyPageClick"
     @design-system-click="handleDesignSystemClick"

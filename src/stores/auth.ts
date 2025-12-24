@@ -98,16 +98,34 @@ export const useAuthStore = defineStore("auth", () => {
     }
   };
 
-  const logout = () => {
-    user.value = null;
-    accessToken.value = null;
-    isAuthenticated.value = false;
+  const logout = async () => {
+    try {
+      // 1. 서버에 로그아웃 요청 (Refresh Token 무효화 시도)
+      // 토큰은 Axios 인터셉터가 헤더에 자동으로 넣어줍니다.
+      await axios.post("/auth/logout/");
 
-    localStorage.removeItem("accessToken");
-    localStorage.removeItem("refreshToken");
-    localStorage.removeItem("user");
+      console.log("서버 로그아웃 성공");
+    } catch (error) {
+      // 서버 로그아웃이 실패하더라도(네트워크 오류, 토큰 만료 등)
+      // 클라이언트에서는 무조건 로그아웃 처리를 진행해야 합니다.
+      console.error(
+        "서버 로그아웃 실패(그래도 클라이언트 로그아웃 진행):",
+        error
+      );
+    } finally {
+      // 2. 클라이언트 상태 초기화 (무조건 실행)
+      user.value = null;
+      accessToken.value = null;
+      isAuthenticated.value = false;
 
-    router.push("/auth");
+      // 3. 로컬 스토리지 삭제
+      localStorage.removeItem("accessToken");
+      localStorage.removeItem("refreshToken");
+      localStorage.removeItem("user");
+
+      // 4. 로그인 페이지로 이동
+      router.push("/");
+    }
   };
 
   return {

@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
+import { ref, onMounted, watch } from "vue";
 import { useRouter } from "vue-router";
 import {
+  ArrowLeft,
   Edit2,
+  Check,
+  X,
+  BookOpen,
+  Star,
   Heart,
   MessageSquare,
-  Star,
   CornerDownRight,
-  BookOpen,
 } from "lucide-vue-next";
 
 import MeshBackground from "@/components/design-system/MeshBackground.vue";
@@ -18,35 +21,95 @@ import type { Review, Comment } from "@/types";
 const router = useRouter();
 const authStore = useAuthStore();
 
-// State
 const myReviews = ref<Review[]>([]);
 const isLoading = ref(true);
-
 const bookTitles = ref<Record<string, string>>({});
 
-// [데이터 로드]
+const isEditing = ref(false);
+const editUsername = ref("");
+const editEmail = ref("");
+const emailFocused = ref(false);
+const isUpdating = ref(false);
+
+onMounted(async () => {
+  if (!authStore.user) {
+    await authStore.fetchCurrentUser();
+  }
+
+  if (authStore.user) {
+    editUsername.value = authStore.user.username;
+    editEmail.value = authStore.user.email;
+  }
+
+  loadMyData();
+});
+
+watch(
+  () => authStore.user,
+  (newUser) => {
+    if (newUser && !isEditing.value) {
+      editUsername.value = newUser.username;
+      editEmail.value = newUser.email;
+    }
+  }
+);
+
+// 1. 편집 모드 진입
+const handleEditClick = () => {
+  if (!authStore.user) return;
+  editUsername.value = authStore.user.username;
+  editEmail.value = authStore.user.email;
+  isEditing.value = true;
+};
+
+// 2. 편집 취소
+const handleCancelClick = () => {
+  isEditing.value = false;
+  // 원래 값으로 되돌리기
+  if (authStore.user) {
+    editUsername.value = authStore.user.username;
+    editEmail.value = authStore.user.email;
+  }
+};
+
+// [Mock] 저장 버튼 클릭 (API 연동 X, UI만 반영)
+const handleSaveClick = async () => {
+  if (!editUsername.value.trim() || !editEmail.value.trim()) {
+    alert("사용자 이름과 이메일을 모두 입력해주세요.");
+    return;
+  }
+
+  isUpdating.value = true;
+
+  // [임시] API 연동 대신 1초 뒤 성공한 척 처리
+  setTimeout(() => {
+    // Pinia Store의 유저 정보를 강제로 업데이트 (화면 갱신용)
+    if (authStore.user) {
+      authStore.user.username = editUsername.value;
+      authStore.user.email = editEmail.value;
+    }
+
+    alert("정보가 수정되었습니다. (UI 테스트)");
+    isEditing.value = false;
+    isUpdating.value = false;
+  }, 800);
+};
+
 const loadMyData = async () => {
   if (!authStore.user?.id) return;
-
   try {
     isLoading.value = true;
-
     const reviewsData = await fetchReviews({ user: authStore.user.id });
     myReviews.value = reviewsData;
 
     await Promise.all(
       myReviews.value.map(async (review) => {
-        try {
-          if (!bookTitles.value[review.book]) {
-            const bookInfo = await fetchBookDetail(review.book);
-            bookTitles.value[review.book] = bookInfo.title;
-          }
-
-          const comments = await fetchComments(review.id);
-          review.comments = comments as unknown as Comment[];
-        } catch (err) {
-          console.error(`데이터 로드 실패 (Review: ${review.id})`, err);
+        if (!bookTitles.value[review.book]) {
+          const bookInfo = await fetchBookDetail(review.book);
+          bookTitles.value[review.book] = bookInfo.title;
         }
+        const comments = await fetchComments(review.id);
+        review.comments = comments as unknown as Comment[];
       })
     );
   } catch (err) {
@@ -56,18 +119,9 @@ const loadMyData = async () => {
   }
 };
 
-onMounted(async () => {
-  if (!authStore.user) {
-    await authStore.fetchCurrentUser();
-  }
-  loadMyData();
-});
-
+const goBack = () => router.back();
 const formatDate = (dateStr: string) => new Date(dateStr).toLocaleDateString();
-
-const goToBookDetail = (isbn: string) => {
-  router.push(`/book/${isbn}`);
-};
+const goToBookDetail = (isbn: string) => router.push(`/book/${isbn}`);
 </script>
 
 <template>
@@ -79,6 +133,15 @@ const goToBookDetail = (isbn: string) => {
     <div class="relative z-10">
       <main class="pt-32 px-4 md:px-8">
         <div class="max-w-5xl mx-auto">
+          <button
+            @click="goBack"
+            class="flex items-center gap-2 text-slate-300 hover:text-white mb-8 transition-colors group"
+          >
+            <ArrowLeft
+              class="w-5 h-5 group-hover:-translate-x-1 transition-transform"
+            />
+            <span>돌아가기</span>
+          </button>
 
           <div
             class="mb-12 animate-in fade-in slide-in-from-bottom-4 duration-700"
@@ -93,24 +156,122 @@ const goToBookDetail = (isbn: string) => {
             >
               <div class="flex items-center gap-6">
                 <div
-                  class="w-32 h-32 rounded-full bg-gradient-to-br from-purple-400 to-pink-400 flex items-center justify-center text-white text-4xl font-bold flex-shrink-0 shadow-lg"
+                  class="w-32 h-32 rounded-full bg-gradient-to-br from-purple-400 to-pink-400 flex items-center justify-center text-white text-4xl font-bold flex-shrink-0 shadow-lg transform transition-transform hover:scale-105 cursor-pointer"
                 >
                   {{ authStore.user?.username?.[0] || "U" }}
                 </div>
 
                 <div class="flex-1">
-                  <h1 class="text-3xl text-white mb-2 font-bold tracking-tight">
-                    {{ authStore.user?.username || "GUEST" }}
-                  </h1>
-                  <p class="text-slate-400 mb-4 tracking-tight">
-                    {{ authStore.user?.email || "로그인이 필요합니다" }}
-                  </p>
-                  <button
-                    class="px-4 py-2 rounded-xl text-white flex items-center gap-2 transition-all hover:bg-white/20 active:scale-95 border border-white/20"
+                  <div v-if="!isEditing">
+                    <h1
+                      class="text-3xl text-white mb-2 font-bold tracking-tight"
+                      style="letter-spacing: -0.02em"
+                    >
+                      {{ authStore.user?.username || "GUEST" }}
+                    </h1>
+                    <p
+                      class="text-slate-400 mb-4 tracking-tight"
+                      style="letter-spacing: -0.02em"
+                    >
+                      {{ authStore.user?.email || "로그인이 필요합니다" }}
+                    </p>
+
+                    <button
+                      @click="handleEditClick"
+                      class="px-4 py-2 rounded-xl text-white flex items-center gap-2 transition-all hover:scale-105 active:scale-95"
+                      style="
+                        background: rgba(255, 255, 255, 0.1);
+                        backdrop-filter: blur(10px);
+                        border: 1px solid rgba(255, 255, 255, 0.2);
+                        letter-spacing: -0.02em;
+                      "
+                    >
+                      <Edit2 class="w-4 h-4" />
+                      <span>수정</span>
+                    </button>
+                  </div>
+
+                  <div
+                    v-else
+                    class="max-w-md animate-in fade-in slide-in-from-left-2 duration-300"
                   >
-                    <Edit2 class="w-4 h-4" />
-                    <span>정보 수정</span>
-                  </button>
+                    <div class="space-y-4 mb-6">
+                      <div>
+                        <label
+                          class="block text-slate-400 text-sm mb-2 font-medium"
+                          style="letter-spacing: -0.02em"
+                          >사용자 이름</label
+                        >
+                        <input
+                          v-model="editUsername"
+                          type="text"
+                          class="w-full px-4 py-3 rounded-xl text-white text-lg transition-all focus:outline-none focus:border-white/30"
+                          style="
+                            background: rgba(255, 255, 255, 0.05);
+                            border: 1px solid rgba(255, 255, 255, 0.1);
+                            backdrop-filter: blur(10px);
+                            letter-spacing: -0.02em;
+                          "
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          class="block text-slate-400 text-sm mb-2 font-medium"
+                          style="letter-spacing: -0.02em"
+                          >이메일</label
+                        >
+                        <input
+                          v-model="editEmail"
+                          type="email"
+                          @focus="emailFocused = true"
+                          @blur="emailFocused = false"
+                          class="w-full px-4 py-3 rounded-xl text-white text-lg transition-all focus:outline-none"
+                          :style="{
+                            background: 'rgba(255, 255, 255, 0.05)',
+                            border: emailFocused
+                              ? '2px solid #06B6D4'
+                              : '1px solid rgba(255, 255, 255, 0.1)',
+                            backdropFilter: 'blur(10px)',
+                            letterSpacing: '-0.02em',
+                            boxShadow: emailFocused
+                              ? '0 0 20px rgba(6, 182, 212, 0.4), 0 0 40px rgba(6, 182, 212, 0.2)'
+                              : 'none',
+                          }"
+                        />
+                      </div>
+                    </div>
+
+                    <div class="flex items-center gap-3">
+                      <button
+                        @click="handleSaveClick"
+                        :disabled="isUpdating"
+                        class="px-6 py-2.5 rounded-xl text-white flex items-center gap-2 shadow-lg transition-all hover:scale-105 active:scale-95 disabled:opacity-50"
+                        style="
+                          background: linear-gradient(135deg, #6366f1, #8b5cf6);
+                          box-shadow: 0 0 20px rgba(99, 102, 241, 0.4);
+                          letter-spacing: -0.02em;
+                        "
+                      >
+                        <Check class="w-4 h-4" />
+                        <span>{{ isUpdating ? "저장 중..." : "저장" }}</span>
+                      </button>
+
+                      <button
+                        @click="handleCancelClick"
+                        :disabled="isUpdating"
+                        class="px-6 py-2.5 rounded-xl text-white flex items-center gap-2 transition-all hover:bg-white/10 hover:scale-105 active:scale-95"
+                        style="
+                          background: transparent;
+                          border: 1px solid rgba(255, 255, 255, 0.3);
+                          letter-spacing: -0.02em;
+                        "
+                      >
+                        <X class="w-4 h-4" />
+                        <span>취소</span>
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -185,7 +346,6 @@ const goToBookDetail = (isbn: string) => {
                         formatDate(review.created_at)
                       }}</span>
                     </div>
-
                     <div class="flex gap-0.5 flex-shrink-0">
                       <Star
                         v-for="n in 5"
@@ -199,13 +359,11 @@ const goToBookDetail = (isbn: string) => {
                       />
                     </div>
                   </div>
-
                   <p
                     class="text-indigo-50 leading-relaxed mb-4 whitespace-pre-wrap line-clamp-3"
                   >
                     {{ review.content }}
                   </p>
-
                   <div
                     class="flex items-center gap-4 pt-4 border-t border-indigo-400/20"
                   >
@@ -223,12 +381,11 @@ const goToBookDetail = (isbn: string) => {
                     <div
                       class="flex items-center gap-1.5 text-xs font-medium text-indigo-200"
                     >
-                      <MessageSquare class="w-4 h-4" />
-                      댓글 {{ review.comments ? review.comments.length : 0 }}
+                      <MessageSquare class="w-4 h-4" /> 댓글
+                      {{ review.comments ? review.comments.length : 0 }}
                     </div>
                   </div>
                 </div>
-
                 <div
                   v-if="review.comments && review.comments.length > 0"
                   class="bg-[#1E293B] border-t border-white/5 p-4 border-x border-b border-indigo-500/10 rounded-b-2xl"
