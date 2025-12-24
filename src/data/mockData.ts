@@ -2,12 +2,10 @@ import type {
   Book,
   Category,
   UserProfile,
-  AIResponse,
+  AIRecommendResponse,
   BookDetail,
   Comment,
 } from "../types";
-
-
 
 export const popularBooks: Book[] = [
   {
@@ -158,54 +156,61 @@ export const mockUserProfile: UserProfile = {
   ],
 };
 
-export const mockAIResponse: AIResponse = {
-  query: "삶의 의미를 찾고 싶어요",
-  response:
-    "당신의 질문은 철학의 가장 근본적인 물음 중 하나입니다. 여러 책에서 이에 대한 통찰을 찾을 수 있습니다...",
-  sources: [
+export const mockAIResponse: AIRecommendResponse = {
+  query_analysis: {
+    max_price: 100000,
+    search_keyword: "삶의 의미를 찾고 싶어요",
+  },
+  count: 10,
+  results: [
     {
-      bookId: 1,
+      isbn13: "1234567890123",
       title: "The Midnight Library",
-      quote:
-        "완벽한 삶이란 존재하지 않습니다. 하지만 모든 선택이 가치 있는 삶을 만듭니다.",
+      description:
+        "The Midnight Library is a book about a library that is between life and death.",
+      category_name: "Fiction",
+      publisher: "The Midnight Library",
+      link: "https://www.google.com",
+      cover: "https://www.google.com",
+      author: "Matt Haig",
+      price: 100000,
+      pub_date: "2024-01-01",
+      recommendation_comment:
+        "The Midnight Library is a book about a library that is between life and death.",
+      distance: 0.1,
+      tags: ["Fiction", "Philosophy", "Fantasy"],
     },
   ],
-  relatedQuestions: [
-    "후회 없는 선택을 하려면 어떻게 해야 하나요?",
-    "인생의 전환점에서 용기를 얻는 방법은?",
-    "자아 실현과 행복의 관계는 무엇인가요?",
-  ],
 };
-
-// ... 기존 코드 (mockAIResponse) 아래에 이어 붙이세요 ...
 
 // 상세 페이지용 추가 데이터 (Book Details)
 export const bookDetails: Record<number, BookDetail> = {
   1: {
-    description: "Nora Seed finds herself in the Midnight Library, between life and death. Here, she's given the chance to explore all the different lives she could have lived. Each book in the library represents an alternate reality where she made different choices. This profound meditation on regret, hope, and the infinite possibilities of life challenges readers to consider what makes a life worth living.",
-    tags: ["Fiction", "Philosophy", "Fantasy"], // 타입 정의에 맞게 tags 추가
+    description:
+      "Nora Seed finds herself in the Midnight Library, between life and death. Here, she's given the chance to explore all the different lives she could have lived. Each book in the library represents an alternate reality where she made different choices. This profound meditation on regret, hope, and the infinite possibilities of life challenges readers to consider what makes a life worth living.",
+    tags: ["Fiction", "Philosophy", "Fantasy"],
     publishedYear: 2020,
     pages: 304,
-    language: "Korean", // 타입 정의에 맞게 language 추가
-    // BookDetail 타입에 reviews가 없다면 이 부분은 제외하거나 타입 정의를 수정해야 합니다.
-    // 현재는 화면 구현을 위해 포함합니다. (타입 에러가 나면 types/index.ts를 수정하거나 any로 단언하세요)
+    language: "Korean",
     reviews: [
       {
         id: 1,
         author: "김민지",
         date: "2024년 12월 15일",
         rating: 5,
-        content: "인생의 선택과 후회에 대해 깊이 생각해보게 만드는 책입니다. 주인공 노라의 여정을 따라가며 저 자신의 삶도 돌아보게 되었어요. 모든 선택이 새로운 가능성을 열어준다는 메시지가 정말 위로가 되었습니다."
+        content:
+          "인생의 선택과 후회에 대해 깊이 생각해보게 만드는 책입니다. 주인공 노라의 여정을 따라가며 저 자신의 삶도 돌아보게 되었어요. 모든 선택이 새로운 가능성을 열어준다는 메시지가 정말 위로가 되었습니다.",
       },
       {
         id: 2,
         author: "박서준",
         date: "2024년 12월 10일",
         rating: 4,
-        content: "철학적이면서도 읽기 쉬운 문체가 좋았습니다. 다만 중반부가 약간 반복적인 느낌이 있어서 속도감이 떨어지는 부분이 아쉬웠어요."
-      }
-    ]
-  } as any // BookDetail 타입과 필드가 약간 다를 수 있어 임시로 as any 처리 (필요시 타입 수정)
+        content:
+          "철학적이면서도 읽기 쉬운 문체가 좋았습니다. 다만 중반부가 약간 반복적인 느낌이 있어서 속도감이 떨어지는 부분이 아쉬웠어요.",
+      },
+    ],
+  } as any, // BookDetail 타입과 필드가 약간 다를 수 있어 임시로 as any 처리 (필요시 타입 수정)
 };
 
 // 커뮤니티 댓글 데이터 (Comments)
@@ -213,19 +218,21 @@ export const mockComments: Comment[] = [
   {
     id: 1,
     userId: 101,
-    userName: "이수현",
-    userAvatar: "from-blue-400 to-cyan-400", // avatar 필드가 타입에 없다면 userAvatar에 매핑하거나 타입 수정 필요
-    text: "이 책을 읽고 나서 제 인생관이 완전히 바뀌었어요. 특히 '완벽한 삶은 없다'는 메시지가 큰 울림을 주었습니다.",
-    timestamp: "3시간 전",
-    likes: 12
+    author: "이수현",
+    avatar: "from-blue-400 to-cyan-400", // avatar 필드가 타입에 없다면 userAvatar에 매핑하거나 타입 수정 필요
+    content:
+      "이 책을 읽고 나서 제 인생관이 완전히 바뀌었어요. 특히 '완벽한 삶은 없다'는 메시지가 큰 울림을 주었습니다.",
+    date: "3시간 전",
+    likes: 12,
   },
   {
     id: 2,
     userId: 102,
-    userName: "정현우",
-    userAvatar: "from-purple-400 to-pink-400",
-    text: "Matt Haig의 작품 중 가장 좋았던 것 같아요. 감성적이면서도 철학적인 통찰이 뛰어납니다.",
-    timestamp: "1일 전",
-    likes: 8
-  }
+    author: "정현우",
+    avatar: "from-purple-400 to-pink-400",
+    content:
+      "Matt Haig의 작품 중 가장 좋았던 것 같아요. 감성적이면서도 철학적인 통찰이 뛰어납니다.",
+    date: "1일 전",
+    likes: 8,
+  },
 ];

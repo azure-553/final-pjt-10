@@ -1,57 +1,126 @@
 <script setup lang="ts">
+import { ref, onMounted, watch } from "vue";
 import { useRouter } from "vue-router";
-import { ArrowLeft, Edit2, Heart, MessageSquare } from "lucide-vue-next";
+import {
+  ArrowLeft,
+  Edit2,
+  Check,
+  X,
+  BookOpen,
+  Star,
+  Heart,
+  MessageSquare,
+  CornerDownRight,
+} from "lucide-vue-next";
 
-// Components
 import MeshBackground from "@/components/design-system/MeshBackground.vue";
-
-// Mock Data (실제로는 API나 mockData.ts에서 가져올 데이터)
-const userThreads = [
-  {
-    id: 1,
-    title: "인생의 의미를 찾는 여정",
-    content:
-      "Viktor Frankl의 'Man's Search for Meaning'을 읽고 나서, 삶의 의미는 외부가 아닌 우리 내면에서 찾아야 한다는 것을 깨달았습니다. 극한 상황에서도 의미를 발견한 저자의 경험이 깊은 울림을 주었어요.",
-    date: "2024년 12월 20일",
-    bookTitle: "Man's Search for Meaning",
-    likes: 24,
-    comments: 8,
-  },
-  {
-    id: 2,
-    title: "무한한 가능성의 도서관",
-    content:
-      "Matt Haig의 'The Midnight Library'는 제 인생관을 완전히 바꾼 책입니다. 각각의 선택이 새로운 우주를 만든다는 개념이 정말 신선했어요. 완벽한 삶이란 없다는 메시지가 위로가 되었습니다.",
-    date: "2024년 12월 18일",
-    bookTitle: "The Midnight Library",
-    likes: 42,
-    comments: 15,
-  },
-  {
-    id: 3,
-    title: "작은 습관의 놀라운 힘",
-    content:
-      "James Clear의 'Atomic Habits'를 통해 1%의 개선이 얼마나 큰 변화를 만드는지 배웠습니다. 습관 형성의 과학적 원리를 이해하니 실천이 훨씬 쉬워졌어요. 강력 추천합니다!",
-    date: "2024년 12월 15일",
-    bookTitle: "Atomic Habits",
-    likes: 56,
-    comments: 22,
-  },
-  {
-    id: 4,
-    title: "그리스 신화의 현대적 재해석",
-    content:
-      "Madeline Miller의 'The Song of Achilles'는 고전 신화에 인간적 감성을 더한 걸작입니다. 운명과 선택, 사랑과 우정에 대한 깊이 있는 탐구가 인상적이었습니다.",
-    date: "2024년 12월 12일",
-    bookTitle: "The Song of Achilles",
-    likes: 31,
-    comments: 11,
-  },
-];
+import { useAuthStore } from "@/stores/auth";
+import { fetchReviews, fetchComments, fetchBookDetail } from "@/api/books";
+import type { Review, Comment } from "@/types";
 
 const router = useRouter();
+const authStore = useAuthStore();
 
-const goBack = () => router.back();
+const myReviews = ref<Review[]>([]);
+const isLoading = ref(true);
+const bookTitles = ref<Record<string, string>>({});
+
+const isEditing = ref(false);
+const editUsername = ref("");
+const editEmail = ref("");
+const emailFocused = ref(false);
+const isUpdating = ref(false);
+
+onMounted(async () => {
+  if (!authStore.user) {
+    await authStore.fetchCurrentUser();
+  }
+
+  if (authStore.user) {
+    editUsername.value = authStore.user.username;
+    editEmail.value = authStore.user.email;
+  }
+
+  loadMyData();
+});
+
+watch(
+  () => authStore.user,
+  (newUser) => {
+    if (newUser && !isEditing.value) {
+      editUsername.value = newUser.username;
+      editEmail.value = newUser.email;
+    }
+  }
+);
+
+// 1. 편집 모드 진입
+const handleEditClick = () => {
+  if (!authStore.user) return;
+  editUsername.value = authStore.user.username;
+  editEmail.value = authStore.user.email;
+  isEditing.value = true;
+};
+
+// 2. 편집 취소
+const handleCancelClick = () => {
+  isEditing.value = false;
+  // 원래 값으로 되돌리기
+  if (authStore.user) {
+    editUsername.value = authStore.user.username;
+    editEmail.value = authStore.user.email;
+  }
+};
+
+// [Mock] 저장 버튼 클릭 (API 연동 X, UI만 반영)
+const handleSaveClick = async () => {
+  if (!editUsername.value.trim() || !editEmail.value.trim()) {
+    alert("사용자 이름과 이메일을 모두 입력해주세요.");
+    return;
+  }
+
+  isUpdating.value = true;
+
+  // [임시] API 연동 대신 1초 뒤 성공한 척 처리
+  setTimeout(() => {
+    // Pinia Store의 유저 정보를 강제로 업데이트 (화면 갱신용)
+    if (authStore.user) {
+      authStore.user.username = editUsername.value;
+      authStore.user.email = editEmail.value;
+    }
+
+    alert("정보가 수정되었습니다. (UI 테스트)");
+    isEditing.value = false;
+    isUpdating.value = false;
+  }, 800);
+};
+
+const loadMyData = async () => {
+  if (!authStore.user?.id) return;
+  try {
+    isLoading.value = true;
+    const reviewsData = await fetchReviews({ user: authStore.user.id });
+    myReviews.value = reviewsData;
+
+    await Promise.all(
+      myReviews.value.map(async (review) => {
+        if (!bookTitles.value[review.book]) {
+          const bookInfo = await fetchBookDetail(review.book);
+          bookTitles.value[review.book] = bookInfo.title;
+        }
+        const comments = await fetchComments(review.id);
+        review.comments = comments as unknown as Comment[];
+      })
+    );
+  } catch (err) {
+    console.error("내 정보 로드 실패", err);
+  } finally {
+    isLoading.value = false;
+  }
+};
+
+const formatDate = (dateStr: string) => new Date(dateStr).toLocaleDateString();
+const goToBookDetail = (isbn: string) => router.push(`/book/${isbn}`);
 </script>
 
 <template>
@@ -63,16 +132,6 @@ const goBack = () => router.back();
     <div class="relative z-10">
       <main class="pt-32 px-4 md:px-8">
         <div class="max-w-5xl mx-auto">
-          <button
-            @click="goBack"
-            class="flex items-center gap-2 text-slate-300 hover:text-white mb-8 transition-colors group animate-in fade-in slide-in-from-left-4 duration-500"
-            style="letter-spacing: -0.02em"
-          >
-            <ArrowLeft
-              class="w-5 h-5 group-hover:-translate-x-1 transition-transform"
-            />
-            <span>돌아가기</span>
-          </button>
 
           <div
             class="mb-12 animate-in fade-in slide-in-from-bottom-4 duration-700"
@@ -87,37 +146,122 @@ const goBack = () => router.back();
             >
               <div class="flex items-center gap-6">
                 <div
-                  class="w-32 h-32 rounded-full bg-gradient-to-br from-purple-400 to-pink-400 flex items-center justify-center text-white text-4xl font-bold flex-shrink-0 shadow-lg transition-transform hover:scale-105"
+                  class="w-32 h-32 rounded-full bg-gradient-to-br from-purple-400 to-pink-400 flex items-center justify-center text-white text-4xl font-bold flex-shrink-0 shadow-lg transform transition-transform hover:scale-105 cursor-pointer"
                 >
-                  김
+                  {{ authStore.user?.username?.[0] || "U" }}
                 </div>
 
                 <div class="flex-1">
-                  <h1
-                    class="text-3xl text-white mb-2 font-bold"
-                    style="letter-spacing: -0.02em"
-                  >
-                    김싸피
-                  </h1>
-                  <p
-                    class="text-slate-400 mb-4"
-                    style="letter-spacing: -0.02em"
-                  >
-                    ThRead 멤버 · 2024년 가입
-                  </p>
+                  <div v-if="!isEditing">
+                    <h1
+                      class="text-3xl text-white mb-2 font-bold tracking-tight"
+                      style="letter-spacing: -0.02em"
+                    >
+                      {{ authStore.user?.username || "GUEST" }}
+                    </h1>
+                    <p
+                      class="text-slate-400 mb-4 tracking-tight"
+                      style="letter-spacing: -0.02em"
+                    >
+                      {{ authStore.user?.email || "로그인이 필요합니다" }}
+                    </p>
 
-                  <button
-                    class="px-4 py-2 rounded-xl text-white flex items-center gap-2 transition-all hover:bg-white/20 active:scale-95"
-                    style="
-                      background: rgba(255, 255, 255, 0.1);
-                      backdrop-filter: blur(10px);
-                      border: 1px solid rgba(255, 255, 255, 0.2);
-                      letter-spacing: -0.02em;
-                    "
+                    <button
+                      @click="handleEditClick"
+                      class="px-4 py-2 rounded-xl text-white flex items-center gap-2 transition-all hover:scale-105 active:scale-95"
+                      style="
+                        background: rgba(255, 255, 255, 0.1);
+                        backdrop-filter: blur(10px);
+                        border: 1px solid rgba(255, 255, 255, 0.2);
+                        letter-spacing: -0.02em;
+                      "
+                    >
+                      <Edit2 class="w-4 h-4" />
+                      <span>수정</span>
+                    </button>
+                  </div>
+
+                  <div
+                    v-else
+                    class="max-w-md animate-in fade-in slide-in-from-left-2 duration-300"
                   >
-                    <Edit2 class="w-4 h-4" />
-                    <span>수정</span>
-                  </button>
+                    <div class="space-y-4 mb-6">
+                      <div>
+                        <label
+                          class="block text-slate-400 text-sm mb-2 font-medium"
+                          style="letter-spacing: -0.02em"
+                          >사용자 이름</label
+                        >
+                        <input
+                          v-model="editUsername"
+                          type="text"
+                          class="w-full px-4 py-3 rounded-xl text-white text-lg transition-all focus:outline-none focus:border-white/30"
+                          style="
+                            background: rgba(255, 255, 255, 0.05);
+                            border: 1px solid rgba(255, 255, 255, 0.1);
+                            backdrop-filter: blur(10px);
+                            letter-spacing: -0.02em;
+                          "
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          class="block text-slate-400 text-sm mb-2 font-medium"
+                          style="letter-spacing: -0.02em"
+                          >이메일</label
+                        >
+                        <input
+                          v-model="editEmail"
+                          type="email"
+                          @focus="emailFocused = true"
+                          @blur="emailFocused = false"
+                          class="w-full px-4 py-3 rounded-xl text-white text-lg transition-all focus:outline-none"
+                          :style="{
+                            background: 'rgba(255, 255, 255, 0.05)',
+                            border: emailFocused
+                              ? '2px solid #06B6D4'
+                              : '1px solid rgba(255, 255, 255, 0.1)',
+                            backdropFilter: 'blur(10px)',
+                            letterSpacing: '-0.02em',
+                            boxShadow: emailFocused
+                              ? '0 0 20px rgba(6, 182, 212, 0.4), 0 0 40px rgba(6, 182, 212, 0.2)'
+                              : 'none',
+                          }"
+                        />
+                      </div>
+                    </div>
+
+                    <div class="flex items-center gap-3">
+                      <button
+                        @click="handleSaveClick"
+                        :disabled="isUpdating"
+                        class="px-6 py-2.5 rounded-xl text-white flex items-center gap-2 shadow-lg transition-all hover:scale-105 active:scale-95 disabled:opacity-50"
+                        style="
+                          background: linear-gradient(135deg, #6366f1, #8b5cf6);
+                          box-shadow: 0 0 20px rgba(99, 102, 241, 0.4);
+                          letter-spacing: -0.02em;
+                        "
+                      >
+                        <Check class="w-4 h-4" />
+                        <span>{{ isUpdating ? "저장 중..." : "저장" }}</span>
+                      </button>
+
+                      <button
+                        @click="handleCancelClick"
+                        :disabled="isUpdating"
+                        class="px-6 py-2.5 rounded-xl text-white flex items-center gap-2 transition-all hover:bg-white/10 hover:scale-105 active:scale-95"
+                        style="
+                          background: transparent;
+                          border: 1px solid rgba(255, 255, 255, 0.3);
+                          letter-spacing: -0.02em;
+                        "
+                      >
+                        <X class="w-4 h-4" />
+                        <span>취소</span>
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -127,77 +271,166 @@ const goBack = () => router.back();
             class="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-200"
           >
             <h2
-              class="text-2xl font-bold text-white mb-6"
-              style="letter-spacing: -0.02em"
+              class="text-2xl font-bold text-white mb-6 tracking-tight flex items-center gap-2"
             >
-              내가 작성한 쓰레드
+              내가 작성한 기록
+              <span
+                class="px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 text-sm font-normal"
+              >
+                {{ myReviews.length }}
+              </span>
             </h2>
 
-            <div class="space-y-4">
+            <div v-if="isLoading" class="space-y-6">
               <div
-                v-for="(thread, index) in userThreads"
-                :key="thread.id"
-                class="group cursor-pointer rounded-xl overflow-hidden transition-transform hover:-translate-y-1"
-                :style="{ animationDelay: `${index * 100}ms` }"
+                v-for="n in 2"
+                :key="n"
+                class="rounded-2xl p-6 bg-white/5 border border-white/5 animate-pulse"
+              >
+                <div class="flex justify-between mb-4">
+                  <div class="space-y-2">
+                    <div class="h-5 w-48 bg-slate-700 rounded"></div>
+                    <div class="h-3 w-24 bg-slate-700 rounded"></div>
+                  </div>
+                  <div class="flex gap-1">
+                    <div
+                      v-for="i in 5"
+                      :key="i"
+                      class="w-4 h-4 bg-slate-700 rounded-full"
+                    ></div>
+                  </div>
+                </div>
+                <div class="space-y-2 mb-4">
+                  <div class="h-4 w-full bg-slate-700 rounded"></div>
+                  <div class="h-4 w-3/4 bg-slate-700 rounded"></div>
+                </div>
+                <div class="h-8 w-full bg-slate-800 rounded mt-4"></div>
+              </div>
+            </div>
+
+            <div v-else-if="myReviews.length > 0" class="space-y-6">
+              <div
+                v-for="review in myReviews"
+                :key="review.id"
+                class="rounded-2xl overflow-hidden shadow-lg transition-all hover:-translate-y-1 group"
               >
                 <div
-                  class="px-6 py-4"
-                  style="
-                    background: #312e81;
-                    border: 1px solid rgba(99, 102, 241, 0.2);
-                    border-bottom: none;
-                  "
+                  class="p-6 bg-[#312E81] border border-indigo-500/20 cursor-pointer"
+                  @click="goToBookDetail(review.book)"
                 >
-                  <div class="flex items-center justify-between">
+                  <div class="flex justify-between items-start mb-4">
                     <div>
-                      <h3
-                        class="text-white text-lg font-bold mb-1 group-hover:text-cyan-400 transition-colors"
-                        style="letter-spacing: -0.02em"
-                      >
-                        {{ thread.title }}
-                      </h3>
                       <div
-                        class="flex items-center gap-3 text-sm text-slate-400"
+                        class="flex items-center gap-2 mb-1 group-hover/text"
                       >
-                        <span>{{ thread.bookTitle }}</span>
-                        <span>·</span>
-                        <span>{{ thread.date }}</span>
+                        <BookOpen class="w-4 h-4 text-cyan-400 flex-shrink-0" />
+                        <span
+                          class="text-white font-bold text-lg hover:underline decoration-cyan-400 decoration-2 underline-offset-4 line-clamp-1"
+                        >
+                          {{
+                            bookTitles[review.book] || "도서 정보 로딩 중..."
+                          }}
+                        </span>
                       </div>
+                      <span class="text-xs text-indigo-200">{{
+                        formatDate(review.created_at)
+                      }}</span>
                     </div>
-
-                    <div class="flex items-center gap-4">
-                      <div class="flex items-center gap-1">
-                        <Heart class="w-4 h-4 text-pink-400" />
-                        <span class="text-slate-300 text-sm">{{
-                          thread.likes
-                        }}</span>
-                      </div>
-                      <div class="flex items-center gap-1">
-                        <MessageSquare class="w-4 h-4 text-cyan-400" />
-                        <span class="text-slate-300 text-sm">{{
-                          thread.comments
-                        }}</span>
+                    <div class="flex gap-0.5 flex-shrink-0">
+                      <Star
+                        v-for="n in 5"
+                        :key="n"
+                        class="w-4 h-4"
+                        :class="
+                          n * 2 <= review.rating
+                            ? 'text-yellow-400 fill-yellow-400'
+                            : 'text-indigo-900/50'
+                        "
+                      />
+                    </div>
+                  </div>
+                  <p
+                    class="text-indigo-50 leading-relaxed mb-4 whitespace-pre-wrap line-clamp-3"
+                  >
+                    {{ review.content }}
+                  </p>
+                  <div
+                    class="flex items-center gap-4 pt-4 border-t border-indigo-400/20"
+                  >
+                    <div
+                      class="flex items-center gap-1.5 text-xs font-medium text-indigo-200"
+                    >
+                      <Heart
+                        class="w-4 h-4"
+                        :class="
+                          review.is_liked ? 'fill-pink-400 text-pink-400' : ''
+                        "
+                      />
+                      {{ review.like_count }}
+                    </div>
+                    <div
+                      class="flex items-center gap-1.5 text-xs font-medium text-indigo-200"
+                    >
+                      <MessageSquare class="w-4 h-4" /> 댓글
+                      {{ review.comments ? review.comments.length : 0 }}
+                    </div>
+                  </div>
+                </div>
+                <div
+                  v-if="review.comments && review.comments.length > 0"
+                  class="bg-[#1E293B] border-t border-white/5 p-4 border-x border-b border-indigo-500/10 rounded-b-2xl"
+                >
+                  <div class="space-y-3">
+                    <div
+                      v-for="comment in review.comments"
+                      :key="comment.id"
+                      class="flex gap-3"
+                    >
+                      <CornerDownRight
+                        class="w-4 h-4 text-slate-500 mt-1 flex-shrink-0"
+                      />
+                      <div class="bg-white/5 rounded-lg p-3 w-full">
+                        <div class="flex justify-between items-center mb-1">
+                          <span class="text-sm font-bold text-slate-200">{{
+                            comment.author_name
+                          }}</span>
+                          <span class="text-xs text-slate-500">{{
+                            formatDate(comment.created_at)
+                          }}</span>
+                        </div>
+                        <p class="text-sm text-slate-300">
+                          {{ comment.content }}
+                        </p>
                       </div>
                     </div>
                   </div>
                 </div>
+              </div>
+            </div>
 
+            <div
+              v-else
+              class="text-center py-20 bg-white/5 rounded-2xl border border-white/5"
+            >
+              <div class="flex justify-center mb-4">
                 <div
-                  class="px-6 py-4"
-                  style="
-                    background: #1e293b;
-                    border: 1px solid rgba(99, 102, 241, 0.2);
-                    border-top: none;
-                  "
+                  class="w-16 h-16 rounded-full bg-slate-700/50 flex items-center justify-center"
                 >
-                  <p
-                    class="text-slate-300 leading-relaxed"
-                    style="color: #cbd5e1; letter-spacing: -0.02em"
-                  >
-                    {{ thread.content }}
-                  </p>
+                  <Edit2 class="w-8 h-8 text-slate-500" />
                 </div>
               </div>
+              <h3 class="text-xl font-bold text-white mb-2">
+                작성한 기록이 없습니다
+              </h3>
+              <p class="text-slate-400 mb-6">
+                읽은 책에 대한 감상을 남겨보세요.
+              </p>
+              <button
+                @click="router.push('/')"
+                class="px-6 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium transition-colors"
+              >
+                책 찾아보기
+              </button>
             </div>
           </div>
         </div>
