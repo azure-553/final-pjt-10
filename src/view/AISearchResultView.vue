@@ -3,7 +3,6 @@ import { ref, onMounted, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Sparkles, ArrowRight, BookOpen, AlertCircle } from "lucide-vue-next";
 
-// Components
 import MeshBackground from "@/components/design-system/MeshBackground.vue";
 import AIInsightCard from "@/components/features/AIInsightCard.vue";
 
@@ -14,7 +13,6 @@ import type { BookResult } from "@/types";
 const route = useRoute();
 const router = useRouter();
 
-// State
 const query = ref((route.query.q as string) || "");
 const isLoading = ref(true);
 const error = ref<string | null>(null);
@@ -34,12 +32,12 @@ const loadAIResults = async (searchQuery: string) => {
     recommendedBooks.value = [];
     analysisText.value = "";
 
-    // 1. API 호출
     const data = await fetchAIRecommendations(searchQuery);
 
     // 2. 결과 데이터 매핑
     recommendedBooks.value = data.results;
 
+    // TODO: AI분석 멘트 수정 필요
     // 3. AI 분석 멘트 생성 (API 응답 기반으로 문장 조합)
     const keywords = data.query_analysis.search_keyword;
     const priceInfo = data.query_analysis.max_price
@@ -81,7 +79,6 @@ watch(
 
 const handleBookClick = (book: BookResult) => {
   // ISBN을 사용하여 상세 페이지로 이동 (상세 페이지도 ISBN 대응 수정 필요할 수 있음)
-  // 현재는 임시로 ID 기반 라우팅이므로, 추후 상세 페이지 API 연결 시 ISBN 사용 권장
   router.push(`/book/${book.isbn13}`);
 };
 </script>

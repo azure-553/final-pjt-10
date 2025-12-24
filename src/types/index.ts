@@ -71,10 +71,10 @@ export interface Comment {
   userId?: number;
 
   // 통일된 필드명
-  author: string; // 기존 userName 제거
-  avatar?: string; // 기존 userAvatar 제거
-  content: string; // 기존 text 제거
-  date: string; // 기존 timestamp 제거
+  author: string;
+  avatar?: string;
+  content: string;
+  date: string;
 
   likes?: number;
 }

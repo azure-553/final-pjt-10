@@ -11,12 +11,12 @@ const handleLogoClick = () => {
   router.push("/");
 };
 
-// 로그인 버튼 클릭 ('시작하기')
+// 로그인 버튼 클릭
 const handleLoginClick = () => {
   router.push("/auth");
 };
 
-// 프로필 클릭 (마이페이지)
+// 프로필 클릭
 const handleProfileClick = () => {
   router.push("/mypage");
 };

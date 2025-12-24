@@ -183,19 +183,15 @@ export const mockAIResponse: AIRecommendResponse = {
   ],
 };
 
-// ... 기존 코드 (mockAIResponse) 아래에 이어 붙이세요 ...
-
 // 상세 페이지용 추가 데이터 (Book Details)
 export const bookDetails: Record<number, BookDetail> = {
   1: {
     description:
       "Nora Seed finds herself in the Midnight Library, between life and death. Here, she's given the chance to explore all the different lives she could have lived. Each book in the library represents an alternate reality where she made different choices. This profound meditation on regret, hope, and the infinite possibilities of life challenges readers to consider what makes a life worth living.",
-    tags: ["Fiction", "Philosophy", "Fantasy"], // 타입 정의에 맞게 tags 추가
+    tags: ["Fiction", "Philosophy", "Fantasy"],
     publishedYear: 2020,
     pages: 304,
-    language: "Korean", // 타입 정의에 맞게 language 추가
-    // BookDetail 타입에 reviews가 없다면 이 부분은 제외하거나 타입 정의를 수정해야 합니다.
-    // 현재는 화면 구현을 위해 포함합니다. (타입 에러가 나면 types/index.ts를 수정하거나 any로 단언하세요)
+    language: "Korean",
     reviews: [
       {
         id: 1,

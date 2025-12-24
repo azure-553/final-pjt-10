@@ -2,20 +2,16 @@
 import { ref, computed } from "vue";
 import { Search, Sparkles } from "lucide-vue-next";
 
-// 1. 타입 정의
 type SearchMode = "general" | "ai";
 
-// 2. 이벤트 정의: 검색어(query)와 모드(mode)를 함께 전달
 const emit = defineEmits<{
   (e: "search", query: string, mode: SearchMode): void;
 }>();
 
-// 3. 상태 관리
 const searchQuery = ref("");
 const isFocused = ref(false);
-const currentMode = ref<SearchMode>("general"); // 초기값 설정 (기획에 따라 변경 가능)
+const currentMode = ref<SearchMode>("general");
 
-// 4. 모드별 설정 (Computed) - 템플릿 로직 간소화
 const modeConfig = computed(() => {
   if (currentMode.value === "general") {
     return {
@@ -23,7 +19,6 @@ const modeConfig = computed(() => {
       helperText: "데이터베이스에서 일치하는 도서를 빠르게 검색합니다.",
       icon: Search,
       iconColor: "text-slate-400",
-      // 일반 모드: 차분한 Indigo 테두리
       activeBorder: "linear-gradient(135deg, #6366F1, #8B5CF6)",
       inactiveBorder:
         "linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(139, 92, 246, 0.2))",
@@ -37,7 +32,6 @@ const modeConfig = computed(() => {
         "AI가 도서 데이터를 분석하여 당신에게 필요한 구절과 통찰을 찾아줍니다.",
       icon: Sparkles,
       iconColor: "text-cyan-400",
-      // AI 모드: 화려한 Cyan-Indigo 그라데이션 및 Glow
       activeBorder: "linear-gradient(135deg, #22D3EE, #6366F1)",
       inactiveBorder:
         "linear-gradient(135deg, rgba(34, 211, 238, 0.3), rgba(99, 102, 241, 0.3))",

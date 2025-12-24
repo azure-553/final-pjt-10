@@ -14,11 +14,9 @@ import type { Book } from "@/types";
 
 const router = useRouter();
 
-// --- [리팩토링] 라우팅 로직 분리 (Switch Case 사용) ---
 const navigateToSearchResult = (query: string, mode: string) => {
   switch (mode) {
     case "general":
-      // 일반 검색: 제목, 저자, 키워드 매칭 로직 수행 (결과 페이지에서 처리)
       console.log("Navigating to General Search:", query);
       router.push({
         path: "/search",
@@ -27,7 +25,6 @@ const navigateToSearchResult = (query: string, mode: string) => {
       break;
 
     case "ai":
-      // AI 검색: 문장 분석 및 통찰 제공 로직 수행
       console.log("Navigating to AI Insight Search:", query);
       router.push({
         path: "/ai-search-result",
@@ -35,30 +32,23 @@ const navigateToSearchResult = (query: string, mode: string) => {
       });
       break;
 
-    // 추후 'author' 등의 모드가 추가되면 여기에 case 작성
-
     default:
       console.warn(`Unknown search mode: ${mode}`);
       router.push({ path: "/search", query: { q: query } });
   }
 };
 
-// --- Event Handlers ---
-
-// 1. 검색 이벤트 핸들러
 const handleSearch = (query: string, mode: "general" | "ai") => {
   if (!query.trim()) return;
   // 라우팅 함수 호출
   navigateToSearchResult(query, mode);
 };
 
-// 2. 책 클릭 핸들러 (상세 페이지 이동)
 const handleBookClick = (book: Book) => {
   console.log("Book clicked:", book.title);
   router.push(`/book/${book.id}`);
 };
 
-// 3. 카테고리 클릭 핸들러
 const handleCategoryClick = (id: number) => {
   console.log("Category clicked:", id);
   // 예: 해당 카테고리 필터링된 목록 페이지로 이동

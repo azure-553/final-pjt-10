@@ -2,12 +2,10 @@
 import { useRouter } from "vue-router";
 import { ArrowLeft, Edit2, Heart, MessageSquare } from "lucide-vue-next";
 
-// Components
 import MeshBackground from "@/components/design-system/MeshBackground.vue";
 import { useAuthStore } from "@/stores/auth";
 import { onMounted } from "vue";
 
-// Mock Data (실제로는 API나 mockData.ts에서 가져올 데이터)
 const userThreads = [
   {
     id: 1,
@@ -52,9 +50,8 @@ const userThreads = [
 ];
 
 const router = useRouter();
-const authStore = useAuthStore(); // 2. Store 사용
+const authStore = useAuthStore();
 
-// 3. 페이지 진입 시 최신 유저 정보 조회
 onMounted(() => {
   authStore.fetchCurrentUser();
 });
@@ -63,23 +60,28 @@ const goBack = () => router.back();
 </script>
 
 <template>
-  <div class="min-h-screen bg-[#0F172A] relative overflow-x-hidden font-sans pb-20">
+  <div
+    class="min-h-screen bg-[#0F172A] relative overflow-x-hidden font-sans pb-20"
+  >
     <MeshBackground />
 
     <div class="relative z-10">
       <main class="pt-32 px-4 md:px-8">
         <div class="max-w-5xl mx-auto">
-          
-          <button 
+          <button
             @click="goBack"
             class="flex items-center gap-2 text-slate-300 hover:text-white mb-8 transition-colors group"
           >
-            <ArrowLeft class="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
+            <ArrowLeft
+              class="w-5 h-5 group-hover:-translate-x-1 transition-transform"
+            />
             <span>돌아가기</span>
           </button>
 
-          <div class="mb-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
-            <div 
+          <div
+            class="mb-12 animate-in fade-in slide-in-from-bottom-4 duration-700"
+          >
+            <div
               class="rounded-2xl p-8"
               style="
                 background: rgba(255, 255, 255, 0.05);
@@ -88,22 +90,22 @@ const goBack = () => router.back();
               "
             >
               <div class="flex items-center gap-6">
-                <div 
+                <div
                   class="w-32 h-32 rounded-full bg-gradient-to-br from-purple-400 to-pink-400 flex items-center justify-center text-white text-4xl font-bold flex-shrink-0 shadow-lg"
                 >
-                  {{ authStore.user?.username?.[0] || 'U' }}
+                  {{ authStore.user?.username?.[0] || "U" }}
                 </div>
 
                 <div class="flex-1">
                   <h1 class="text-3xl text-white mb-2 font-bold tracking-tight">
-                    {{ authStore.user?.username || 'GUEST' }}
+                    {{ authStore.user?.username || "GUEST" }}
                   </h1>
-                  
+
                   <p class="text-slate-400 mb-4 tracking-tight">
-                    {{ authStore.user?.email || '로그인이 필요합니다' }}
+                    {{ authStore.user?.email || "로그인이 필요합니다" }}
                   </p>
-                  
-                  <button 
+
+                  <button
                     class="px-4 py-2 rounded-xl text-white flex items-center gap-2 transition-all hover:bg-white/20 active:scale-95 border border-white/20"
                   >
                     <Edit2 class="w-4 h-4" />
@@ -114,36 +116,53 @@ const goBack = () => router.back();
             </div>
           </div>
 
-          <div class="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-200">
+          <div
+            class="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-200"
+          >
             <h2 class="text-2xl font-bold text-white mb-6 tracking-tight">
               내가 작성한 쓰레드
             </h2>
 
             <div class="space-y-4">
-              <div 
-                v-for="(thread, index) in userThreads" 
+              <div
+                v-for="(thread, index) in userThreads"
                 :key="thread.id"
                 class="group cursor-pointer rounded-xl overflow-hidden transition-transform hover:-translate-y-1"
               >
-                <div class="px-6 py-4 bg-[#312E81] border border-indigo-500/20 border-b-0">
-                    <div class="flex justify-between items-center">
-                        <div>
-                            <h3 class="text-white text-lg font-bold mb-1 group-hover:text-cyan-400 transition-colors">{{ thread.title }}</h3>
-                            <span class="text-sm text-slate-400">{{ thread.bookTitle }} · {{ thread.date }}</span>
-                        </div>
-                        <div class="flex gap-4 text-slate-300">
-                            <span class="flex items-center gap-1"><Heart class="w-4 h-4 text-pink-400"/> {{ thread.likes }}</span>
-                            <span class="flex items-center gap-1"><MessageSquare class="w-4 h-4 text-cyan-400"/> {{ thread.comments }}</span>
-                        </div>
+                <div
+                  class="px-6 py-4 bg-[#312E81] border border-indigo-500/20 border-b-0"
+                >
+                  <div class="flex justify-between items-center">
+                    <div>
+                      <h3
+                        class="text-white text-lg font-bold mb-1 group-hover:text-cyan-400 transition-colors"
+                      >
+                        {{ thread.title }}
+                      </h3>
+                      <span class="text-sm text-slate-400"
+                        >{{ thread.bookTitle }} · {{ thread.date }}</span
+                      >
                     </div>
-                 </div>
-                 <div class="px-6 py-4 bg-[#1E293B] border border-indigo-500/20 border-t-0">
-                    <p class="text-slate-300">{{ thread.content }}</p>
-                 </div>
+                    <div class="flex gap-4 text-slate-300">
+                      <span class="flex items-center gap-1"
+                        ><Heart class="w-4 h-4 text-pink-400" />
+                        {{ thread.likes }}</span
+                      >
+                      <span class="flex items-center gap-1"
+                        ><MessageSquare class="w-4 h-4 text-cyan-400" />
+                        {{ thread.comments }}</span
+                      >
+                    </div>
+                  </div>
+                </div>
+                <div
+                  class="px-6 py-4 bg-[#1E293B] border border-indigo-500/20 border-t-0"
+                >
+                  <p class="text-slate-300">{{ thread.content }}</p>
+                </div>
               </div>
             </div>
           </div>
-
         </div>
       </main>
     </div>
