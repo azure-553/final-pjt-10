@@ -2,7 +2,6 @@
 import { ref, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import {
-  ArrowLeft,
   Star,
   Heart,
   CornerDownRight,
@@ -44,6 +43,8 @@ const isSubmitting = ref(false);
 // 현재 위치 기반 주변 도서관
 const nearbyLibraries = ref<Library[]>([]);
 const isLoadingLibraries = ref(false);
+const highlightedLibraryId = ref<number | null>(null);
+const libraryMapRef = ref<InstanceType<typeof LibraryMap> | null>(null);
 
 // 현재 위치 업데이트 시 주변 도서관 API 호출
 const handleLocationUpdate = async (location: { lat: number; lng: number }) => {
@@ -52,13 +53,33 @@ const handleLocationUpdate = async (location: { lat: number; lng: number }) => {
     nearbyLibraries.value = await fetchNearbyLibraries({
       lat: location.lat,
       lng: location.lng,
-      radius: 10, // 10km 반경
+      radius: 10,
     });
   } catch (err) {
     console.error("도서관 데이터 로드 실패:", err);
   } finally {
     isLoadingLibraries.value = false;
   }
+};
+
+// 도서관 하이라이트 핸들러
+const handleLibraryHover = (id: number | null) => {
+  highlightedLibraryId.value = id;
+};
+
+const handleLibraryClick = (id: number) => {
+  highlightedLibraryId.value = id;
+};
+
+// 사이드바에서 도서관 호버
+const onSidebarLibraryHover = (id: number | null) => {
+  highlightedLibraryId.value = id;
+};
+
+// 사이드바에서 도서관 클릭
+const onSidebarLibraryClick = (id: number) => {
+  highlightedLibraryId.value = id;
+  libraryMapRef.value?.focusLibrary(id);
 };
 
 // [데이터 로드] 리뷰 목록과 각 리뷰의 댓글을 한 번에 가져옵니다.
@@ -177,7 +198,6 @@ const formatTime = (dateStr: string) => {
   return `${date.getHours()}:${date.getMinutes().toString().padStart(2, "0")}`;
 };
 const addToLibrary = () => alert("준비 중인 기능입니다.");
-const goBack = () => router.back();
 </script>
 
 <template>
@@ -189,13 +209,6 @@ const goBack = () => router.back();
     <div class="relative z-10">
       <main class="pt-32 px-4 md:px-8">
         <div class="max-w-4xl mx-auto">
-          <button
-            @click="goBack"
-            class="flex items-center gap-2 text-slate-300 hover:text-white mb-8 transition-colors"
-          >
-            <ArrowLeft class="w-5 h-5" />
-            <span>돌아가기</span>
-          </button>
 
           <div
             v-if="isLoading"
@@ -465,9 +478,13 @@ const goBack = () => router.back();
             >
               <!-- Google Maps 컴포넌트 -->
               <LibraryMap
+                ref="libraryMapRef"
                 :libraries="nearbyLibraries"
+                :highlighted-id="highlightedLibraryId"
                 class="absolute inset-0"
                 @location-update="handleLocationUpdate"
+                @library-hover="handleLibraryHover"
+                @library-click="handleLibraryClick"
               />
 
               <!-- 사이드바: 도서관 리스트 -->
@@ -485,15 +502,41 @@ const goBack = () => router.back();
 
                 <div class="space-y-3">
                   <div
-                    v-for="library in nearbyLibraries.slice(0, 3)"
+                    v-for="(library, index) in nearbyLibraries.slice(0, 3)"
                     :key="library.id"
-                    class="p-3 rounded-lg transition-all hover:bg-white/5 border border-white/5 group"
-                    style="background: rgba(0, 0, 0, 0.2)"
+                    class="p-3 rounded-lg transition-all border cursor-pointer"
+                    :class="[
+                      highlightedLibraryId === library.id
+                        ? 'bg-slate-600/50 border-slate-300/60'
+                        : 'bg-black/20 border-white/5 hover:bg-white/5'
+                    ]"
+                    @mouseenter="onSidebarLibraryHover(library.id)"
+                    @mouseleave="onSidebarLibraryHover(null)"
+                    @click="onSidebarLibraryClick(library.id)"
                   >
-                    <h4 class="text-white mb-1.5 font-medium text-sm">
-                      {{ library.name }}
-                    </h4>
-                    <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2 mb-1.5">
+                      <span
+                        class="w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center"
+                        :class="[
+                          highlightedLibraryId === library.id
+                            ? 'bg-white text-slate-900 ring-2 ring-white/50'
+                            : 'bg-indigo-600 text-white'
+                        ]"
+                      >
+                        {{ index + 1 }}
+                      </span>
+                      <h4
+                        class="font-medium text-sm flex-1 truncate transition-colors"
+                        :class="[
+                          highlightedLibraryId === library.id
+                            ? 'text-white font-semibold'
+                            : 'text-white'
+                        ]"
+                      >
+                        {{ library.name }}
+                      </h4>
+                    </div>
+                    <div class="flex items-center justify-between pl-7">
                       <div class="flex items-center gap-1.5">
                         <Navigation class="w-3.5 h-3.5 text-cyan-400" />
                         <span class="text-cyan-400 text-xs">{{
@@ -502,6 +545,7 @@ const goBack = () => router.back();
                       </div>
                       <button
                         class="px-3 py-1 rounded-md text-white text-xs border border-white/30 bg-white/5 hover:bg-indigo-500/20 hover:border-indigo-500 transition-all"
+                        @click.stop
                       >
                         길찾기
                       </button>

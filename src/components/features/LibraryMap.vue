@@ -7,10 +7,13 @@ import type { Library } from "@/types";
 // Props & Emits
 const props = defineProps<{
   libraries: Library[];
+  highlightedId?: number | null; // 외부에서 하이라이트할 도서관 ID
 }>();
 
 const emit = defineEmits<{
   (e: "location-update", location: { lat: number; lng: number }): void;
+  (e: "library-hover", libraryId: number | null): void;
+  (e: "library-click", libraryId: number): void;
 }>();
 
 // State
@@ -22,7 +25,7 @@ const mapError = ref(false);
 let map: google.maps.Map | null = null;
 let MarkerClass: typeof google.maps.AdvancedMarkerElement | null = null;
 let currentLocationMarker: google.maps.AdvancedMarkerElement | null = null;
-const libraryMarkers: google.maps.AdvancedMarkerElement[] = [];
+const libraryMarkers: Map<number, { marker: google.maps.AdvancedMarkerElement; element: HTMLElement }> = new Map();
 
 // 다크모드 맵 스타일
 const darkMapStyle = [
@@ -41,10 +44,9 @@ const darkMapStyle = [
 const getCurrentPosition = (): Promise<{ lat: number; lng: number }> => {
   return new Promise((resolve) => {
     if (!navigator.geolocation) {
-      resolve({ lat: 37.5665, lng: 126.978 }); // 서울 시청 기본값
+      resolve({ lat: 37.5665, lng: 126.978 });
       return;
     }
-
     navigator.geolocation.getCurrentPosition(
       (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
       () => resolve({ lat: 37.5665, lng: 126.978 }),
@@ -77,19 +79,31 @@ const updateMyLocationMarker = (lat: number, lng: number) => {
 };
 
 // 도서관 마커 생성
-const createLibraryMarker = (library: Library) => {
+const createLibraryMarker = (library: Library, index: number) => {
   if (!map || !MarkerClass) return;
 
   const content = document.createElement("div");
   content.className = "library-marker";
+  content.dataset.id = String(library.id);
   content.innerHTML = `
-    <div class="marker-bg"></div>
-    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5">
+    <div class="name-tooltip">${library.name}</div>
+    <div class="marker-bg">
+      <span class="marker-number">${index + 1}</span>
+    </div>
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5">
       <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
       <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
     </svg>
     ${library.distance ? `<span class="distance-label">${library.distance}</span>` : ""}
   `;
+
+  // 호버 이벤트
+  content.addEventListener("mouseenter", () => {
+    emit("library-hover", library.id);
+  });
+  content.addEventListener("mouseleave", () => {
+    emit("library-hover", null);
+  });
 
   const marker = new MarkerClass({
     map,
@@ -101,19 +115,36 @@ const createLibraryMarker = (library: Library) => {
   marker.addListener("click", () => {
     map?.panTo({ lat: library.lat, lng: library.lng });
     map?.setZoom(16);
+    emit("library-click", library.id);
   });
 
-  libraryMarkers.push(marker);
+  libraryMarkers.set(library.id, { marker, element: content });
 };
+
+// 마커 하이라이트 업데이트
+const updateHighlight = (highlightedId: number | null) => {
+  libraryMarkers.forEach(({ element }, id) => {
+    if (id === highlightedId) {
+      element.classList.add("highlighted");
+    } else {
+      element.classList.remove("highlighted");
+    }
+  });
+};
+
+// highlightedId 변경 감지
+watch(() => props.highlightedId, (newId) => {
+  updateHighlight(newId ?? null);
+});
 
 // 도서관 마커 전체 업데이트
 const updateLibraryMarkers = () => {
   // 기존 마커 제거
-  libraryMarkers.forEach((m) => (m.map = null));
-  libraryMarkers.length = 0;
+  libraryMarkers.forEach(({ marker }) => (marker.map = null));
+  libraryMarkers.clear();
 
   // 새 마커 생성
-  props.libraries.forEach(createLibraryMarker);
+  props.libraries.forEach((lib, index) => createLibraryMarker(lib, index));
 };
 
 // libraries 변경 감지
@@ -130,7 +161,6 @@ setOptions({
 // 초기화
 onMounted(async () => {
   try {
-    // Google Maps 로드
     const [mapsLib, markerLib] = await Promise.all([
       importLibrary("maps") as Promise<google.maps.MapsLibrary>,
       importLibrary("marker") as Promise<google.maps.MarkerLibrary>,
@@ -138,11 +168,9 @@ onMounted(async () => {
 
     MarkerClass = markerLib.AdvancedMarkerElement;
 
-    // 현재 위치 가져오기
     const position = await getCurrentPosition();
     emit("location-update", position);
 
-    // 지도 생성
     if (mapDiv.value) {
       map = new mapsLib.Map(mapDiv.value, {
         center: position,
@@ -166,15 +194,27 @@ onMounted(async () => {
 // 내 위치로 이동
 const moveToMyLocation = async () => {
   const position = await getCurrentPosition();
-  
   if (map) {
     map.panTo(position);
     map.setZoom(15);
   }
-  
   updateMyLocationMarker(position.lat, position.lng);
   emit("location-update", position);
 };
+
+// 특정 도서관으로 이동 (외부에서 호출 가능)
+const focusLibrary = (libraryId: number) => {
+  const data = libraryMarkers.get(libraryId);
+  if (data && map) {
+    const lib = props.libraries.find((l) => l.id === libraryId);
+    if (lib) {
+      map.panTo({ lat: lib.lat, lng: lib.lng });
+      map.setZoom(16);
+    }
+  }
+};
+
+defineExpose({ focusLibrary });
 </script>
 
 <template>
@@ -189,13 +229,11 @@ const moveToMyLocation = async () => {
     >
       <div class="absolute inset-0 grid-bg opacity-30" />
       
-      <!-- 현재 위치 표시 -->
       <div class="relative">
         <div class="absolute -inset-4 rounded-full bg-cyan-500/30 animate-ping" />
         <div class="w-4 h-4 rounded-full bg-cyan-400 shadow-glow-cyan" />
       </div>
 
-      <!-- 도서관 마커 (Fallback) -->
       <div
         v-for="(lib, i) in libraries"
         :key="lib.id"
@@ -271,10 +309,57 @@ const moveToMyLocation = async () => {
   transition: transform 0.2s;
 }
 
-:deep(.library-marker:hover) {
-  transform: scale(1.15);
+:deep(.library-marker:hover),
+:deep(.library-marker.highlighted) {
+  transform: scale(1.2);
+  z-index: 100 !important;
 }
 
+:deep(.library-marker:hover .name-tooltip),
+:deep(.library-marker.highlighted .name-tooltip) {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+  pointer-events: auto;
+}
+
+:deep(.library-marker:hover .marker-bg),
+:deep(.library-marker.highlighted .marker-bg) {
+  background: linear-gradient(135deg, #e2e8f0, #cbd5e1);
+  box-shadow: 0 0 25px rgba(226, 232, 240, 0.8), 0 4px 15px rgba(0, 0, 0, 0.4);
+}
+
+/* 도서관 이름 툴팁 */
+:deep(.name-tooltip) {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%) translateY(5px);
+  padding: 6px 10px;
+  background: rgba(15, 23, 42, 0.95);
+  color: white;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 6px;
+  white-space: nowrap;
+  border: 1px solid rgba(226, 232, 240, 0.6);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.2s ease;
+  z-index: 10;
+}
+
+:deep(.name-tooltip::after) {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: rgba(15, 23, 42, 0.95);
+}
+
+/* 마커 배경 */
 :deep(.marker-bg) {
   position: absolute;
   width: 36px;
@@ -282,6 +367,29 @@ const moveToMyLocation = async () => {
   border-radius: 50%;
   background: linear-gradient(135deg, #6366f1, #4f46e5);
   box-shadow: 0 0 15px rgba(99, 102, 241, 0.5), 0 3px 10px rgba(0, 0, 0, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+/* 마커 번호 */
+:deep(.marker-number) {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 18px;
+  height: 18px;
+  background: #06b6d4;
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #0f172a;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
 }
 
 :deep(.library-marker svg) {
