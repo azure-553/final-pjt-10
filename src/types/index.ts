@@ -99,3 +99,16 @@ export interface UserProfile {
     type?: "review" | "thread";
   }>;
 }
+
+export interface Review {
+  id: number;
+  book: string; // ISBN
+  author_name: string;
+  content: string;
+  rating: number; // 0 ~ 10
+  like_count: number;
+  is_liked: boolean;
+  comments: any[]; // 리뷰에 달린 대댓글 (현재는 빈 배열)
+  created_at: string;
+  updated_at: string;
+}
