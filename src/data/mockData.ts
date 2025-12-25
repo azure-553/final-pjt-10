@@ -4,7 +4,6 @@ import type {
   UserProfile,
   AIRecommendResponse,
   BookDetail,
-  Comment,
   Theme,
 } from "../types";
 

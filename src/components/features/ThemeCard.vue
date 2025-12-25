@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Theme } from "@/types";
 
-const props = defineProps<{
+defineProps<{
   theme: Theme;
   isActive?: boolean;
 }>();

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { RelatedBook } from "@/types";
 
-const props = defineProps<{
+defineProps<{
   relatedBooks: RelatedBook[];
 }>();
 

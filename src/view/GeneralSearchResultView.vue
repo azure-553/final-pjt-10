@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { Search, BookOpen, AlertCircle, X, Sparkles } from "lucide-vue-next";
+import { Search, BookOpen, AlertCircle, X } from "lucide-vue-next";
 
 import MeshBackground from "@/components/design-system/MeshBackground.vue";
 import GeneralSearchBookCard from "@/components/features/GeneralSearchBookCard.vue";

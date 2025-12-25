@@ -2,7 +2,7 @@
 import { ref } from "vue";
 import { Star } from "lucide-vue-next";
 
-const props = defineProps<{
+defineProps<{
   isSubmitting?: boolean;
 }>();
 

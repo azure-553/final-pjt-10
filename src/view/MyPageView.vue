@@ -2,7 +2,6 @@
 import { ref, onMounted, watch } from "vue";
 import { useRouter } from "vue-router";
 import {
-  ArrowLeft,
   Edit2,
   Check,
   X,
