@@ -1,11 +1,26 @@
 import axios from "@/api/axios";
-import type { AIRecommendResponse, BookDetail, Review, Library, RelatedBooksResponse } from "@/types";
+import type {
+  AIRecommendResponse,
+  BookDetail,
+  Review,
+  Library,
+  RelatedBooksResponse,
+} from "@/types";
 
 export const fetchAIRecommendations = async (
   query: string
 ): Promise<AIRecommendResponse> => {
   const { data } = await axios.post<AIRecommendResponse>("/books/recommend/", {
     query: query,
+  });
+  return data;
+};
+
+export const fetchGeneralSearch = async (
+  query: string
+): Promise<BookDetail[]> => {
+  const { data } = await axios.get<BookDetail[]>("/books/", {
+    params: { search: query },
   });
   return data;
 };

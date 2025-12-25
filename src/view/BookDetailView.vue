@@ -22,10 +22,9 @@ import {
   fetchComments,
   createComment,
   fetchNearbyLibraries,
-  fetchRelatedBooks, // [추가] 연관 도서 API import
+  fetchRelatedBooks,
 } from "@/api/books";
 
-// [추가] RelatedBook 타입 추가 (types.ts에 정의되어 있다고 가정)
 import type {
   BookDetail,
   Review,
@@ -42,7 +41,6 @@ const isbn = route.params.id as string;
 
 const book = ref<BookDetail | null>(null);
 const reviews = ref<Review[]>([]);
-// [추가] 연관 도서 상태 변수
 const relatedBooks = ref<RelatedBook[]>([]);
 
 const isLoading = ref(true);
@@ -52,13 +50,11 @@ const newReviewContent = ref("");
 const newReviewRating = ref(0);
 const isSubmitting = ref(false);
 
-// [유지] 현재 위치 기반 주변 도서관 (기존 코드 유지)
 const nearbyLibraries = ref<Library[]>([]);
 const isLoadingLibraries = ref(false);
 const highlightedLibraryId = ref<number | null>(null);
 const libraryMapRef = ref<InstanceType<typeof LibraryMap> | null>(null);
 
-// [유지] 현재 위치 업데이트 시 주변 도서관 API 호출 (기존 코드 유지)
 const handleLocationUpdate = async (location: { lat: number; lng: number }) => {
   try {
     isLoadingLibraries.value = true;
@@ -74,7 +70,6 @@ const handleLocationUpdate = async (location: { lat: number; lng: number }) => {
   }
 };
 
-// [유지] 도서관 핸들러들
 const handleLibraryHover = (id: number | null) => {
   highlightedLibraryId.value = id;
 };
@@ -92,14 +87,11 @@ const onSidebarLibraryClick = (id: number) => {
   libraryMapRef.value?.focusLibrary(id);
 };
 
-// [추가] 연관 도서 클릭 시 이동 함수
 const goToBookDetail = (targetIsbn: string) => {
   router.push(`/book/${targetIsbn}`);
 };
 
-// [수정] 데이터 로드 (연관 도서 로직 추가)
 const loadData = async () => {
-  // 라우트 파라미터가 변경될 때를 대비해 현재 파라미터 사용
   const currentIsbn = route.params.id as string;
 
   try {

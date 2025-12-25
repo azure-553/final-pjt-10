@@ -6,6 +6,7 @@ import {
 import HomeView from "@/view/HomeView.vue";
 import DesignSystemView from "@/view/DesignSystemView.vue";
 import AISearchResultView from "@/view/AISearchResultView.vue";
+import GeneralSearchResultView from "@/view/GeneralSearchResultView.vue";
 import BookDetailView from "@/view/BookDetailView.vue";
 import MyPageView from "@/view/MyPageView.vue";
 import AuthView from "@/view/AuthView.vue";
@@ -25,6 +26,11 @@ const routes: Array<RouteRecordRaw> = [
     path: "/ai-search-result",
     name: "ai-search-result",
     component: AISearchResultView,
+  },
+  {
+    path: "/search",
+    name: "general-search",
+    component: GeneralSearchResultView,
   },
   {
     path: "/book/:id",
