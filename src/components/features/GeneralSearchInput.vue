@@ -36,9 +36,7 @@ const onKeyPress = (e: KeyboardEvent) => {
     <div
       class="relative rounded-2xl p-[1px] mb-4 transition-all duration-500"
       :style="{
-        background: isFocused
-          ? config.activeBorder
-          : config.inactiveBorder,
+        background: isFocused ? config.activeBorder : config.inactiveBorder,
         boxShadow: isFocused ? config.glow : 'none',
       }"
     >
@@ -54,7 +52,7 @@ const onKeyPress = (e: KeyboardEvent) => {
         <input
           type="text"
           v-model="searchQuery"
-          @keydown="onKeyPress"
+          @keyup="onKeyPress"
           @focus="isFocused = true"
           @blur="isFocused = false"
           :placeholder="config.placeholder"
@@ -78,4 +76,3 @@ const onKeyPress = (e: KeyboardEvent) => {
     </p>
   </div>
 </template>
-

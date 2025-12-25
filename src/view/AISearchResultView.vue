@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, watch } from "vue";
+import { ref, onMounted, onUnmounted, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Sparkles, ArrowRight, BookOpen, AlertCircle } from "lucide-vue-next";
 
@@ -22,6 +22,78 @@ const analysisText = ref(""); // 타이핑 효과에 들어갈 텍스트
 const recommendedBooks = ref<BookResult[]>([]);
 const relatedKeywords = ref<string[]>([]); // 검색 키워드 기반 태그
 
+// Loading message animation
+const loadingDots = ref(0);
+let loadingInterval: ReturnType<typeof setInterval> | null = null;
+
+// Loading message states
+const loadingMessage = ref("");
+const loadingSubMessage = ref("");
+
+const startLoadingAnimation = () => {
+  loadingDots.value = 0;
+  loadingInterval = setInterval(() => {
+    loadingDots.value = (loadingDots.value + 1) % 4; // 0, 1, 2, 3 순환
+  }, 500);
+};
+
+const stopLoadingAnimation = () => {
+  if (loadingInterval) {
+    clearInterval(loadingInterval);
+    loadingInterval = null;
+  }
+};
+
+// Query pattern analysis function
+const analyzeQueryPattern = (
+  query: string
+): {
+  message: string;
+  subMessage: string;
+} => {
+  const lowerQuery = query.toLowerCase();
+
+  // 질문형 패턴 감지
+  const questionPatterns = [
+    "어떻게",
+    "왜",
+    "무엇",
+    "어디서",
+    "언제",
+    "누가",
+    "어떤",
+    "어느",
+    "무엇을",
+    "어떻게",
+  ];
+  const isQuestion = questionPatterns.some((pattern) =>
+    lowerQuery.includes(pattern)
+  );
+
+  // 가격 관련 패턴 감지
+  const pricePatterns = ["만원", "원 이하", "가격", "비싼", "싼", "저렴"];
+  const hasPrice =
+    pricePatterns.some((pattern) => lowerQuery.includes(pattern)) ||
+    /\d+원/.test(lowerQuery);
+
+  if (isQuestion) {
+    return {
+      message: `"${query}"에 대해 생각중`,
+      subMessage: "당신의 질문을 분석하고 있습니다...",
+    };
+  } else if (hasPrice) {
+    return {
+      message: `"${query}"에 대해 생각중`,
+      subMessage: "가격 조건에 맞는 도서를 찾고 있습니다...",
+    };
+  } else {
+    return {
+      message: `"${query}"에 대해 생각중`,
+      subMessage: "관련 도서를 검색하고 있습니다...",
+    };
+  }
+};
+
 // API 호출 및 데이터 로드
 const loadAIResults = async (searchQuery: string) => {
   if (!searchQuery) return;
@@ -32,21 +104,38 @@ const loadAIResults = async (searchQuery: string) => {
     recommendedBooks.value = [];
     analysisText.value = "";
 
+    // 초기 로딩 메시지 설정 (쿼리 패턴 분석)
+    const initialMessage = analyzeQueryPattern(searchQuery);
+    loadingMessage.value = initialMessage.message;
+    loadingSubMessage.value = initialMessage.subMessage;
+
+    startLoadingAnimation();
+
     const data = await fetchAIRecommendations(searchQuery);
 
     // 2. 결과 데이터 매핑
     recommendedBooks.value = data.results;
 
-    // TODO: AI분석 멘트 수정 필요
-    // 3. AI 분석 멘트 생성 (API 응답 기반으로 문장 조합)
+    // API 응답 기반 로딩 메시지 업데이트
     const keywords = data.query_analysis.search_keyword;
-    const priceInfo = data.query_analysis.max_price
-      ? ` ${data.query_analysis.max_price.toLocaleString()}원 이하의`
+    const hasPrice = data.query_analysis.max_price;
+
+    if (hasPrice) {
+      loadingMessage.value = `"${keywords}" 키워드로 ${data.count}권의 도서를 발견했습니다`;
+      loadingSubMessage.value = `가격 조건을 고려하여 ${data.count}권을 선정했습니다`;
+    } else {
+      loadingMessage.value = `"${keywords}" 키워드로 ${data.count}권의 도서를 발견했습니다`;
+      loadingSubMessage.value = "AI가 최적의 도서를 찾았습니다";
+    }
+
+    // 3. AI 분석 멘트 생성 (API 응답 기반으로 문장 조합)
+    const priceInfo = hasPrice
+      ? ` ${data.query_analysis.max_price!.toLocaleString()}원 이하의`
       : "";
 
-    // 타이핑 될 텍스트 구성
+    // 타이핑 될 텍스트 구성 (더 자연스럽고 전문적이면서도 친근한 톤)
     analysisText.value =
-      `사용자의 질문에서 '${keywords}' 키워드를 추출했습니다.\n\n` +
+      `당신의 질문을 분석한 결과, '${keywords}'와 관련된 도서들을 발견했습니다.\n\n` +
       `AI가 도서 데이터를 분석하여${priceInfo} 가장 적합한 ${data.count}권의 도서를 선정했습니다. ` +
       `각 도서별 추천 사유와 함께 당신을 위한 통찰을 확인해보세요.`;
 
@@ -59,6 +148,7 @@ const loadAIResults = async (searchQuery: string) => {
     error.value = "AI 분석 중 문제가 발생했습니다. 잠시 후 다시 시도해주세요.";
   } finally {
     isLoading.value = false;
+    stopLoadingAnimation();
   }
 };
 
@@ -81,6 +171,10 @@ const handleBookClick = (book: BookResult) => {
   // ISBN을 사용하여 상세 페이지로 이동 (상세 페이지도 ISBN 대응 수정 필요할 수 있음)
   router.push(`/book/${book.isbn13}`);
 };
+
+onUnmounted(() => {
+  stopLoadingAnimation();
+});
 </script>
 
 <template>
@@ -108,17 +202,42 @@ const handleBookClick = (book: BookResult) => {
             </h1>
           </div>
 
-          <div v-if="isLoading" class="space-y-6 animate-pulse">
+          <div v-if="isLoading" class="space-y-6">
+            <!-- Loading message -->
             <div
-              class="h-48 rounded-2xl bg-white/5 border border-white/10"
-            ></div>
-            <div class="space-y-4">
+              class="mb-6 p-6 rounded-2xl bg-gradient-to-br from-cyan-500/10 to-indigo-500/10 border border-cyan-500/20 backdrop-blur-sm animate-in fade-in slide-in-from-bottom-4 duration-500"
+            >
+              <div class="flex items-center gap-3">
+                <div
+                  class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 animate-pulse"
+                >
+                  <Sparkles class="w-5 h-5 text-white" />
+                </div>
+                <div class="flex-1">
+                  <p class="text-white text-lg font-medium tracking-tight">
+                    {{ loadingMessage
+                    }}<span v-for="i in loadingDots" :key="i">.</span>
+                  </p>
+                  <p class="text-cyan-300/70 text-sm mt-1">
+                    {{ loadingSubMessage }}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Skeleton UI -->
+            <div class="space-y-6 animate-pulse">
               <div
-                class="h-40 rounded-xl bg-white/5 border border-white/10"
+                class="h-48 rounded-2xl bg-white/5 border border-white/10"
               ></div>
-              <div
-                class="h-40 rounded-xl bg-white/5 border border-white/10"
-              ></div>
+              <div class="space-y-4">
+                <div
+                  class="h-40 rounded-xl bg-white/5 border border-white/10"
+                ></div>
+                <div
+                  class="h-40 rounded-xl bg-white/5 border border-white/10"
+                ></div>
+              </div>
             </div>
           </div>
 
