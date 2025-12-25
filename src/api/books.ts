@@ -26,6 +26,16 @@ export const fetchGeneralSearch = async (
   return data;
 };
 
+export const fetchPopularBooks = async (
+  limit?: number
+): Promise<BookDetail[]> => {
+  const { data } = await axios.get<BookDetail[]>("/books/", {
+    params: { ordering: "-customer_review_rank,-view_count" },
+  });
+  // limit이 지정된 경우 슬라이스
+  return limit ? data.slice(0, limit) : data;
+};
+
 export const fetchBooksByTags = async (
   tags: string[]
 ): Promise<BookDetail[]> => {

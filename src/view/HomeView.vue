@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import { TrendingUp } from "lucide-vue-next";
 
@@ -11,11 +11,15 @@ import ThemeCard from "@/components/features/ThemeCard.vue";
 import ThemeBookList from "@/components/features/ThemeBookList.vue";
 
 // Data & Types
-import { popularBooks, themes } from "@/data/mockData";
-import { fetchBooksByTags } from "@/api/books";
-import type { Book, BookDetail, Theme } from "@/types";
+import { themes } from "@/data/mockData";
+import { fetchBooksByTags, fetchPopularBooks } from "@/api/books";
+import type { BookDetail, Theme } from "@/types";
 
 const router = useRouter();
+
+// 인기 도서 관련 상태
+const popularBooks = ref<BookDetail[]>([]);
+const isLoadingPopularBooks = ref(true);
 
 // 큐레이션 관련 상태
 const selectedTheme = ref<Theme | null>(null);
@@ -52,10 +56,26 @@ const handleSearch = (query: string, mode: "general" | "ai") => {
   navigateToSearchResult(query, mode);
 };
 
-const handleBookClick = (book: Book) => {
-  console.log("Book clicked:", book.title);
-  router.push(`/book/${book.id}`);
+// 인기 도서 로드
+const loadPopularBooks = async () => {
+  try {
+    isLoadingPopularBooks.value = true;
+    const books = await fetchPopularBooks(10); // 최대 10개
+    popularBooks.value = books;
+  } catch (err: any) {
+    console.error("인기 도서 로드 실패:", err);
+  } finally {
+    isLoadingPopularBooks.value = false;
+  }
 };
+
+const handleBookClick = (book: BookDetail) => {
+  router.push(`/book/${book.isbn13}`);
+};
+
+onMounted(() => {
+  loadPopularBooks();
+});
 
 const handleThemeClick = async (theme: Theme) => {
   // 같은 테마를 다시 클릭하면 닫기
@@ -144,11 +164,30 @@ const handleThemeBookClick = (book: BookDetail) => {
             </div>
 
             <div
+              v-if="isLoadingPopularBooks"
+              class="w-full flex gap-6 overflow-x-auto scrollbar-hide pb-4 flex-nowrap [contain:content]"
+            >
+              <div
+                v-for="i in 5"
+                :key="i"
+                class="flex-shrink-0 w-[200px] space-y-4 animate-pulse"
+              >
+                <div
+                  class="rounded-2xl aspect-[2/3] bg-white/5 border border-white/10"
+                ></div>
+                <div class="space-y-2">
+                  <div class="h-4 w-3/4 bg-white/5 rounded"></div>
+                  <div class="h-3 w-1/2 bg-white/5 rounded"></div>
+                </div>
+              </div>
+            </div>
+            <div
+              v-else
               class="w-full flex gap-6 overflow-x-auto scrollbar-hide pb-4 flex-nowrap [contain:content]"
             >
               <BookCard
                 v-for="(book, index) in popularBooks"
-                :key="book.id"
+                :key="book.isbn13"
                 :book="book"
                 :index="index"
                 @click="handleBookClick"
