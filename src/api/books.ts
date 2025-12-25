@@ -1,11 +1,26 @@
 import axios from "@/api/axios";
-import type { AIRecommendResponse, BookDetail, Review, Library } from "@/types";
+import type {
+  AIRecommendResponse,
+  BookDetail,
+  Review,
+  Library,
+  RelatedBooksResponse,
+} from "@/types";
 
 export const fetchAIRecommendations = async (
   query: string
 ): Promise<AIRecommendResponse> => {
   const { data } = await axios.post<AIRecommendResponse>("/books/recommend/", {
     query: query,
+  });
+  return data;
+};
+
+export const fetchGeneralSearch = async (
+  query: string
+): Promise<BookDetail[]> => {
+  const { data } = await axios.get<BookDetail[]>("/books/", {
+    params: { search: query },
   });
   return data;
 };
@@ -32,6 +47,34 @@ export const createReview = async (payload: {
   return data;
 };
 
+export const updateReview = async (
+  reviewId: number,
+  payload: {
+    book: string;
+    content: string;
+    rating: number;
+  }
+): Promise<Review> => {
+  const { data } = await axios.put<Review>(`/reviews/${reviewId}/`, payload);
+  return data;
+};
+
+export const deleteReview = async (reviewId: number): Promise<void> => {
+  await axios.delete(`/reviews/${reviewId}/`);
+};
+
+export interface LikeResponse {
+  status: "liked" | "unliked";
+  like_count: number;
+}
+
+export const toggleReviewLike = async (
+  reviewId: number
+): Promise<LikeResponse> => {
+  const { data } = await axios.post<LikeResponse>(`/reviews/${reviewId}/like/`);
+  return data;
+};
+
 export const fetchComments = async (reviewId: number): Promise<Comment[]> => {
   const { data } = await axios.get<Comment[]>("/comments/", {
     params: { review: reviewId },
@@ -54,7 +97,9 @@ export const fetchNearbyLibraries = async (params: {
   radius?: number; // km 단위, 기본값 10km
 }): Promise<Library[]> => {
   try {
-    const { data } = await axios.get<Library[]>("/libraries/nearby/", { params });
+    const { data } = await axios.get<Library[]>("/libraries/nearby/", {
+      params,
+    });
     return data;
   } catch {
     // API 미구현 시 mock 데이터 반환
@@ -63,14 +108,20 @@ export const fetchNearbyLibraries = async (params: {
 };
 
 // 거리 계산 (Haversine 공식)
-const calculateDistance = (lat1: number, lng1: number, lat2: number, lng2: number): number => {
+const calculateDistance = (
+  lat1: number,
+  lng1: number,
+  lat2: number,
+  lng2: number
+): number => {
   const R = 6371; // 지구 반경 (km)
   const dLat = ((lat2 - lat1) * Math.PI) / 180;
   const dLng = ((lng2 - lng1) * Math.PI) / 180;
   const a =
     Math.sin(dLat / 2) ** 2 +
-    Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) *
-    Math.sin(dLng / 2) ** 2;
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLng / 2) ** 2;
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 };
 
@@ -96,4 +147,16 @@ const getNearbyMockLibraries = (
     .sort((a, b) => a.distanceValue - b.distanceValue)
     .slice(0, 5) // 가까운 5개
     .map(({ distanceValue, region, ...rest }) => rest); // 불필요한 필드 제거
+};
+
+export const fetchRelatedBooks = async (isbn13: string) => {
+  try {
+    const { data } = await axios.get<RelatedBooksResponse>("/books/related/", {
+      params: { isbn13 }, // 쿼리 파라미터 전달
+    });
+    return data.results; // 도서 목록 배열만 반환
+  } catch (error) {
+    console.error("연관 도서 조회 실패:", error);
+    return [];
+  }
 };

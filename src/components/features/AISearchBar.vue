@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref, computed } from "vue";
-import { Search, Sparkles } from "lucide-vue-next";
+import { ref } from "vue";
+import GeneralSearchInput from "./GeneralSearchInput.vue";
+import AISearchInput from "./AISearchInput.vue";
 
 type SearchMode = "general" | "ai";
 
@@ -8,50 +9,14 @@ const emit = defineEmits<{
   (e: "search", query: string, mode: SearchMode): void;
 }>();
 
-const searchQuery = ref("");
-const isFocused = ref(false);
 const currentMode = ref<SearchMode>("general");
 
-const modeConfig = computed(() => {
-  if (currentMode.value === "general") {
-    return {
-      placeholder: "도서명, 저자, 키워드를 입력하세요",
-      helperText: "데이터베이스에서 일치하는 도서를 빠르게 검색합니다.",
-      icon: Search,
-      iconColor: "text-slate-400",
-      activeBorder: "linear-gradient(135deg, #6366F1, #8B5CF6)",
-      inactiveBorder:
-        "linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(139, 92, 246, 0.2))",
-      glow: "none",
-      btnClass: "bg-indigo-600 shadow-lg shadow-indigo-500/25",
-    };
-  } else {
-    return {
-      placeholder: "지금 당신의 고민이나 궁금한 문장을 들려주세요",
-      helperText:
-        "AI가 도서 데이터를 분석하여 당신에게 필요한 구절과 통찰을 찾아줍니다.",
-      icon: Sparkles,
-      iconColor: "text-cyan-400",
-      activeBorder: "linear-gradient(135deg, #22D3EE, #6366F1)",
-      inactiveBorder:
-        "linear-gradient(135deg, rgba(34, 211, 238, 0.3), rgba(99, 102, 241, 0.3))",
-      glow: "0 0 20px rgba(34, 211, 238, 0.3), 0 0 40px rgba(99, 102, 241, 0.2)",
-      btnClass:
-        "bg-gradient-to-br from-cyan-500 to-indigo-600 shadow-lg shadow-cyan-500/25",
-    };
-  }
-});
-
-const handleSearch = () => {
-  if (searchQuery.value.trim()) {
-    emit("search", searchQuery.value.trim(), currentMode.value);
-  }
+const handleGeneralSearch = (query: string) => {
+  emit("search", query, "general");
 };
 
-const handleKeyPress = (e: KeyboardEvent) => {
-  if (e.key === "Enter") {
-    handleSearch();
-  }
+const handleAISearch = (query: string) => {
+  emit("search", query, "ai");
 };
 </script>
 
@@ -93,48 +58,10 @@ const handleKeyPress = (e: KeyboardEvent) => {
       </button>
     </div>
 
-    <div
-      class="relative rounded-2xl p-[1px] mb-4 transition-all duration-500"
-      :style="{
-        background: isFocused
-          ? modeConfig.activeBorder
-          : modeConfig.inactiveBorder,
-        boxShadow: isFocused ? modeConfig.glow : 'none',
-      }"
-    >
-      <div
-        class="relative rounded-2xl px-6 py-4 flex items-center gap-4 bg-[#0F172A]/90 backdrop-blur-xl transition-all"
-      >
-        <component
-          :is="modeConfig.icon"
-          class="w-5 h-5 transition-colors duration-300"
-          :class="isFocused ? modeConfig.iconColor : 'text-slate-500'"
-        />
-
-        <input
-          type="text"
-          v-model="searchQuery"
-          @keydown="handleKeyPress"
-          @focus="isFocused = true"
-          @blur="isFocused = false"
-          :placeholder="modeConfig.placeholder"
-          class="flex-1 bg-transparent text-white placeholder:text-slate-500 outline-none tracking-tight text-lg transition-all"
-        />
-
-        <button
-          @click="handleSearch"
-          class="w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-300 group"
-          :class="isFocused ? modeConfig.btnClass : 'bg-slate-800'"
-        >
-          <Search
-            class="w-5 h-5 text-white transition-transform group-hover:scale-110"
-          />
-        </button>
-      </div>
-    </div>
-
-    <p class="text-center text-slate-400 text-sm tracking-tight animate-pulse">
-      {{ modeConfig.helperText }}
-    </p>
+    <GeneralSearchInput
+      v-if="currentMode === 'general'"
+      @search="handleGeneralSearch"
+    />
+    <AISearchInput v-else @search="handleAISearch" />
   </div>
 </template>
