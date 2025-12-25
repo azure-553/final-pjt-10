@@ -90,6 +90,21 @@ export const createComment = async (payload: {
   return data;
 };
 
+export const updateComment = async (
+  commentId: number,
+  payload: {
+    content: string;
+    review: number;
+  }
+): Promise<Comment> => {
+  const { data } = await axios.put<Comment>(`/comments/${commentId}/`, payload);
+  return data;
+};
+
+export const deleteComment = async (commentId: number): Promise<void> => {
+  await axios.delete(`/comments/${commentId}/`);
+};
+
 // 현재 위치 기반 주변 도서관 조회
 export const fetchNearbyLibraries = async (params: {
   lat: number;

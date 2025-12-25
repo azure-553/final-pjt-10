@@ -1,19 +1,12 @@
 <script setup lang="ts">
 import { ref, computed } from "vue";
 import { useRouter } from "vue-router";
-import {
-  Star,
-  Heart,
-  CornerDownRight,
-  User,
-  Edit2,
-  X,
-  Check,
-  Trash2,
-} from "lucide-vue-next";
+import { Star, Heart, CornerDownRight, User, X, Check } from "lucide-vue-next";
 import { useAuthStore } from "@/stores/auth";
 import {
   createComment,
+  updateComment,
+  deleteComment,
   updateReview,
   deleteReview,
   toggleReviewLike,
@@ -27,6 +20,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   "comment-added": [reviewId: number, comment: Comment];
+  "comment-updated": [reviewId: number, comment: Comment];
+  "comment-deleted": [reviewId: number, commentId: number];
   "review-updated": [review: Review];
   "review-deleted": [reviewId: number];
   "review-liked": [reviewId: number, isLiked: boolean, likeCount: number];
@@ -45,11 +40,23 @@ const isUpdating = ref(false);
 const isDeleting = ref(false);
 const isLiking = ref(false);
 
+const editingCommentId = ref<number | null>(null);
+const editCommentContent = ref("");
+const isUpdatingComment = ref(false);
+const isDeletingComment = ref(false);
+const deletingCommentId = ref<number | null>(null);
+
 const isOwner = computed(() => {
   const currentUsername =
     props.currentUser?.username || authStore.user?.username;
   return currentUsername === props.review.author_name;
 });
+
+const isCommentOwner = (comment: Comment) => {
+  const currentUsername =
+    props.currentUser?.username || authStore.user?.username;
+  return currentUsername === comment.author_name;
+};
 
 const formatDate = (dateStr: string) => new Date(dateStr).toLocaleDateString();
 const formatTime = (dateStr: string) => {
@@ -173,6 +180,71 @@ const handleLike = async () => {
     isLiking.value = false;
   }
 };
+
+const startEditComment = (comment: Comment) => {
+  editingCommentId.value = comment.id;
+  editCommentContent.value = comment.content;
+};
+
+const cancelEditComment = () => {
+  editingCommentId.value = null;
+  editCommentContent.value = "";
+};
+
+const submitEditComment = async (comment: Comment) => {
+  if (!editCommentContent.value.trim()) {
+    alert("내용을 입력해주세요.");
+    return;
+  }
+
+  try {
+    isUpdatingComment.value = true;
+    const updatedComment = await updateComment(comment.id, {
+      content: editCommentContent.value,
+      review: props.review.id,
+    });
+
+    editingCommentId.value = null;
+    editCommentContent.value = "";
+    emit(
+      "comment-updated",
+      props.review.id,
+      updatedComment as unknown as Comment
+    );
+  } catch (err: any) {
+    console.error("댓글 수정 실패", err);
+    if (err.response && err.response.data && Array.isArray(err.response.data)) {
+      alert(err.response.data[0]);
+    } else {
+      alert("댓글 수정에 실패했습니다.");
+    }
+  } finally {
+    isUpdatingComment.value = false;
+  }
+};
+
+const handleDeleteComment = async (commentId: number) => {
+  if (!confirm("정말 이 댓글을 삭제하시겠습니까?")) {
+    return;
+  }
+
+  try {
+    deletingCommentId.value = commentId;
+    isDeletingComment.value = true;
+    await deleteComment(commentId);
+    emit("comment-deleted", props.review.id, commentId);
+  } catch (err: any) {
+    console.error("댓글 삭제 실패", err);
+    if (err.response && err.response.data && Array.isArray(err.response.data)) {
+      alert(err.response.data[0]);
+    } else {
+      alert("댓글 삭제에 실패했습니다.");
+    }
+  } finally {
+    isDeletingComment.value = false;
+    deletingCommentId.value = null;
+  }
+};
 </script>
 
 <template>
@@ -207,21 +279,19 @@ const handleLike = async () => {
               "
             />
           </div>
-          <div v-if="isOwner && !isEditing" class="flex gap-1">
+          <div v-if="isOwner && !isEditing" class="flex gap-2">
             <button
               @click="startEdit"
-              class="p-1.5 rounded-lg hover:bg-indigo-600/20 text-indigo-200 hover:text-white transition-colors"
-              title="리뷰 수정"
+              class="px-2 py-1 text-xs text-indigo-200 hover:text-white hover:bg-indigo-600/20 rounded transition-colors"
             >
-              <Edit2 class="w-4 h-4" />
+              수정
             </button>
             <button
               @click="handleDelete"
               :disabled="isDeleting"
-              class="p-1.5 rounded-lg hover:bg-red-600/20 text-indigo-200 hover:text-red-400 transition-colors disabled:opacity-50"
-              title="리뷰 삭제"
+              class="px-2 py-1 text-xs text-indigo-200 hover:text-red-400 hover:bg-red-600/20 rounded transition-colors disabled:opacity-50"
             >
-              <Trash2 class="w-4 h-4" />
+              삭제
             </button>
           </div>
         </div>
@@ -316,15 +386,67 @@ const handleLike = async () => {
           </div>
 
           <div class="flex-1">
-            <div class="flex items-baseline gap-2 mb-1">
-              <span class="text-sm font-bold text-slate-200">{{
-                comment.author_name
-              }}</span>
-              <span class="text-xs text-slate-500">{{
-                formatTime(comment.created_at)
-              }}</span>
+            <div class="flex items-baseline justify-between mb-1">
+              <div class="flex items-baseline gap-2">
+                <span class="text-sm font-bold text-slate-200">{{
+                  comment.author_name
+                }}</span>
+                <span class="text-xs text-slate-500">{{
+                  formatTime(comment.created_at)
+                }}</span>
+              </div>
+              <div
+                v-if="
+                  isCommentOwner(comment) && editingCommentId !== comment.id
+                "
+                class="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity"
+              >
+                <button
+                  @click="startEditComment(comment)"
+                  class="px-2 py-1 text-xs text-slate-400 hover:text-indigo-300 hover:bg-indigo-600/20 rounded transition-colors"
+                >
+                  수정
+                </button>
+                <button
+                  @click="handleDeleteComment(comment.id)"
+                  :disabled="
+                    isDeletingComment && deletingCommentId === comment.id
+                  "
+                  class="px-2 py-1 text-xs text-slate-400 hover:text-red-400 hover:bg-red-600/20 rounded transition-colors disabled:opacity-50"
+                >
+                  삭제
+                </button>
+              </div>
             </div>
-            <p class="text-sm text-slate-300 leading-relaxed">
+            <div v-if="editingCommentId === comment.id" class="mb-2">
+              <textarea
+                v-model="editCommentContent"
+                placeholder="댓글 내용을 입력하세요."
+                class="w-full bg-[#0F172A] rounded-xl p-3 text-sm text-white placeholder:text-slate-500 outline-none border border-white/10 focus:border-cyan-500/50 transition-colors min-h-[80px] resize-none"
+              ></textarea>
+              <div class="flex gap-2 mt-2">
+                <button
+                  @click="submitEditComment(comment)"
+                  :disabled="isUpdatingComment"
+                  class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium transition-colors disabled:opacity-50 flex items-center gap-1.5"
+                >
+                  <Check class="w-3 h-3" />
+                  저장
+                </button>
+                <button
+                  @click="cancelEditComment"
+                  :disabled="isUpdatingComment"
+                  class="px-3 py-1.5 rounded-lg border border-white/20 text-slate-300 hover:bg-white/5 transition-colors disabled:opacity-50 flex items-center gap-1.5"
+                >
+                  <X class="w-3 h-3" />
+                  취소
+                </button>
+              </div>
+            </div>
+            <p
+              v-else
+              class="text-sm text-slate-300 leading-relaxed whitespace-pre-wrap"
+            >
               {{ comment.content }}
             </p>
           </div>
