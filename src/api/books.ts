@@ -63,6 +63,18 @@ export const deleteReview = async (reviewId: number): Promise<void> => {
   await axios.delete(`/reviews/${reviewId}/`);
 };
 
+export interface LikeResponse {
+  status: "liked" | "unliked";
+  like_count: number;
+}
+
+export const toggleReviewLike = async (
+  reviewId: number
+): Promise<LikeResponse> => {
+  const { data } = await axios.post<LikeResponse>(`/reviews/${reviewId}/like/`);
+  return data;
+};
+
 export const fetchComments = async (reviewId: number): Promise<Comment[]> => {
   const { data } = await axios.get<Comment[]>("/comments/", {
     params: { review: reviewId },

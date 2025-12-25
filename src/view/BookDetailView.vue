@@ -324,6 +324,15 @@ const addToLibrary = () => alert("준비 중인 기능입니다.");
                         }
                       }
                     "
+                    @review-liked="
+                      (reviewId, isLiked, likeCount) => {
+                        const review = reviews.find((r) => r.id === reviewId);
+                        if (review) {
+                          review.is_liked = isLiked;
+                          review.like_count = likeCount;
+                        }
+                      }
+                    "
                   />
                 </template>
 

@@ -12,7 +12,12 @@ import {
   Trash2,
 } from "lucide-vue-next";
 import { useAuthStore } from "@/stores/auth";
-import { createComment, updateReview, deleteReview } from "@/api/books";
+import {
+  createComment,
+  updateReview,
+  deleteReview,
+  toggleReviewLike,
+} from "@/api/books";
 import type { Review, Comment } from "@/types";
 
 const props = defineProps<{
@@ -24,6 +29,7 @@ const emit = defineEmits<{
   "comment-added": [reviewId: number, comment: Comment];
   "review-updated": [review: Review];
   "review-deleted": [reviewId: number];
+  "review-liked": [reviewId: number, isLiked: boolean, likeCount: number];
 }>();
 
 const router = useRouter();
@@ -37,6 +43,7 @@ const editContent = ref(props.review.content);
 const editRating = ref(props.review.rating);
 const isUpdating = ref(false);
 const isDeleting = ref(false);
+const isLiking = ref(false);
 
 const isOwner = computed(() => {
   const currentUsername =
@@ -140,6 +147,30 @@ const handleDelete = async () => {
     }
   } finally {
     isDeleting.value = false;
+  }
+};
+
+const handleLike = async () => {
+  if (!authStore.isAuthenticated) {
+    alert("로그인이 필요한 서비스입니다.");
+    router.push("/auth");
+    return;
+  }
+
+  try {
+    isLiking.value = true;
+    const response = await toggleReviewLike(props.review.id);
+    const isLiked = response.status === "liked";
+    emit("review-liked", props.review.id, isLiked, response.like_count);
+  } catch (err: any) {
+    console.error("좋아요 처리 실패", err);
+    if (err.response && err.response.data && Array.isArray(err.response.data)) {
+      alert(err.response.data[0]);
+    } else {
+      alert("좋아요 처리 중 오류가 발생했습니다.");
+    }
+  } finally {
+    isLiking.value = false;
   }
 };
 </script>
@@ -249,7 +280,9 @@ const handleDelete = async () => {
 
       <div class="flex items-center gap-4 pt-4 border-t border-indigo-400/20">
         <button
-          class="flex items-center gap-1.5 text-xs font-medium text-indigo-200 hover:text-white transition-colors"
+          @click="handleLike"
+          :disabled="isLiking"
+          class="flex items-center gap-1.5 text-xs font-medium text-indigo-200 hover:text-white transition-colors disabled:opacity-50"
         >
           <Heart
             class="w-4 h-4"
