@@ -314,6 +314,16 @@ const addToLibrary = () => alert("준비 중인 기능입니다.");
                         }
                       }
                     "
+                    @review-deleted="
+                      (reviewId) => {
+                        const index = reviews.findIndex(
+                          (r) => r.id === reviewId
+                        );
+                        if (index !== -1) {
+                          reviews.splice(index, 1);
+                        }
+                      }
+                    "
                   />
                 </template>
 

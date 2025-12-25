@@ -59,6 +59,10 @@ export const updateReview = async (
   return data;
 };
 
+export const deleteReview = async (reviewId: number): Promise<void> => {
+  await axios.delete(`/reviews/${reviewId}/`);
+};
+
 export const fetchComments = async (reviewId: number): Promise<Comment[]> => {
   const { data } = await axios.get<Comment[]>("/comments/", {
     params: { review: reviewId },

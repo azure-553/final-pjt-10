@@ -9,9 +9,10 @@ import {
   Edit2,
   X,
   Check,
+  Trash2,
 } from "lucide-vue-next";
 import { useAuthStore } from "@/stores/auth";
-import { createComment, updateReview } from "@/api/books";
+import { createComment, updateReview, deleteReview } from "@/api/books";
 import type { Review, Comment } from "@/types";
 
 const props = defineProps<{
@@ -22,6 +23,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   "comment-added": [reviewId: number, comment: Comment];
   "review-updated": [review: Review];
+  "review-deleted": [reviewId: number];
 }>();
 
 const router = useRouter();
@@ -34,6 +36,7 @@ const isEditing = ref(false);
 const editContent = ref(props.review.content);
 const editRating = ref(props.review.rating);
 const isUpdating = ref(false);
+const isDeleting = ref(false);
 
 const isOwner = computed(() => {
   const currentUsername =
@@ -117,6 +120,28 @@ const submitEdit = async () => {
     isUpdating.value = false;
   }
 };
+
+const handleDelete = async () => {
+  if (!confirm("정말 이 리뷰를 삭제하시겠습니까?")) {
+    return;
+  }
+
+  try {
+    isDeleting.value = true;
+    await deleteReview(props.review.id);
+    emit("review-deleted", props.review.id);
+    alert("리뷰가 삭제되었습니다.");
+  } catch (err: any) {
+    console.error("리뷰 삭제 실패", err);
+    if (err.response && err.response.data && Array.isArray(err.response.data)) {
+      alert(err.response.data[0]);
+    } else {
+      alert("리뷰 삭제에 실패했습니다.");
+    }
+  } finally {
+    isDeleting.value = false;
+  }
+};
 </script>
 
 <template>
@@ -151,14 +176,23 @@ const submitEdit = async () => {
               "
             />
           </div>
-          <button
-            v-if="isOwner && !isEditing"
-            @click="startEdit"
-            class="p-1.5 rounded-lg hover:bg-indigo-600/20 text-indigo-200 hover:text-white transition-colors"
-            title="리뷰 수정"
-          >
-            <Edit2 class="w-4 h-4" />
-          </button>
+          <div v-if="isOwner && !isEditing" class="flex gap-1">
+            <button
+              @click="startEdit"
+              class="p-1.5 rounded-lg hover:bg-indigo-600/20 text-indigo-200 hover:text-white transition-colors"
+              title="리뷰 수정"
+            >
+              <Edit2 class="w-4 h-4" />
+            </button>
+            <button
+              @click="handleDelete"
+              :disabled="isDeleting"
+              class="p-1.5 rounded-lg hover:bg-red-600/20 text-indigo-200 hover:text-red-400 transition-colors disabled:opacity-50"
+              title="리뷰 삭제"
+            >
+              <Trash2 class="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </div>
 
