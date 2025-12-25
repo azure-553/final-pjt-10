@@ -28,7 +28,7 @@ const routes: Array<RouteRecordRaw> = [
     component: AISearchResultView,
   },
   {
-    path: "/search",
+    path: "/books",
     name: "general-search",
     component: GeneralSearchResultView,
   },

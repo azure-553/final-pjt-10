@@ -1,4 +1,5 @@
 import axios from "@/api/axios";
+import { validateTags } from "@/data/mockData";
 import type {
   AIRecommendResponse,
   BookDetail,
@@ -23,6 +24,53 @@ export const fetchGeneralSearch = async (
     params: { search: query },
   });
   return data;
+};
+
+export const fetchBooksByTags = async (
+  tags: string[]
+): Promise<BookDetail[]> => {
+  // MASTER_TAGS에 있는 태그만 필터링
+  const validTags = validateTags(tags);
+  console.log("[API] 입력 태그:", tags);
+  console.log("[API] 검증된 태그:", validTags);
+
+  if (validTags.length === 0) {
+    console.warn("[API] 유효한 태그가 없습니다. 모든 태그가 필터링되었습니다.");
+    return [];
+  }
+
+  try {
+    const { data } = await axios.get<BookDetail[]>("/books/", {
+      params: { tags: validTags.join(",") },
+    });
+
+    console.log(
+      "[API] 응답 데이터 타입:",
+      Array.isArray(data) ? "배열" : typeof data
+    );
+    console.log(
+      "[API] 응답 데이터 길이:",
+      Array.isArray(data) ? data.length : "N/A"
+    );
+
+    // API 응답이 배열이 아닌 경우 처리
+    if (!Array.isArray(data)) {
+      console.error("[API] 응답이 배열이 아닙니다:", data);
+      // 만약 객체로 감싸져 있다면 (예: { results: [...] })
+      if (data && typeof data === "object" && "results" in data) {
+        return (data as any).results;
+      }
+      return [];
+    }
+
+    return data;
+  } catch (error: any) {
+    console.error("[API] fetchBooksByTags 에러:", error);
+    console.error("[API] 에러 응답:", error.response?.data);
+    console.error("[API] 요청 URL:", error.config?.url);
+    console.error("[API] 요청 파라미터:", error.config?.params);
+    throw error;
+  }
 };
 
 export const fetchBookDetail = async (isbn: string): Promise<BookDetail> => {
