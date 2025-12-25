@@ -139,3 +139,22 @@ export interface Library {
   distance?: string;
   distanceValue?: number; // 추가 필요
 }
+
+export interface RelatedBook {
+  isbn13: string;
+  title: string;
+  author: string;
+  publisher: string;
+  price: number;
+  cover: string;
+  category_name: string;
+  customer_review_rank: number;
+  distance: number;
+}
+
+// [타입 정의] 연관 도서 API 응답
+export interface RelatedBooksResponse {
+  target_title: string;
+  count: number;
+  results: RelatedBook[];
+}
