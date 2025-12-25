@@ -304,6 +304,32 @@ const addToLibrary = () => alert("준비 중인 기능입니다.");
                         }
                       }
                     "
+                    @comment-updated="
+                      (reviewId, comment) => {
+                        const review = reviews.find((r) => r.id === reviewId);
+                        if (review && review.comments) {
+                          const index = review.comments.findIndex(
+                            (c) => c.id === comment.id
+                          );
+                          if (index !== -1) {
+                            review.comments[index] = comment;
+                          }
+                        }
+                      }
+                    "
+                    @comment-deleted="
+                      (reviewId, commentId) => {
+                        const review = reviews.find((r) => r.id === reviewId);
+                        if (review && review.comments) {
+                          const index = review.comments.findIndex(
+                            (c) => c.id === commentId
+                          );
+                          if (index !== -1) {
+                            review.comments.splice(index, 1);
+                          }
+                        }
+                      }
+                    "
                     @review-updated="
                       (updatedReview) => {
                         const index = reviews.findIndex(

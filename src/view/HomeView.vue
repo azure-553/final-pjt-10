@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import { TrendingUp } from "lucide-vue-next";
 
@@ -6,20 +7,31 @@ import { TrendingUp } from "lucide-vue-next";
 import MeshBackground from "@/components/design-system/MeshBackground.vue";
 import AISearchBar from "@/components/features/AISearchBar.vue";
 import BookCard from "@/components/features/BookCard.vue";
-import CategoryCard from "@/components/features/CategoryCard.vue";
+import ThemeCard from "@/components/features/ThemeCard.vue";
+import ThemeBookList from "@/components/features/ThemeBookList.vue";
 
 // Data & Types
-import { popularBooks, categories } from "@/data/mockData";
-import type { Book } from "@/types";
+import { themes } from "@/data/mockData";
+import { fetchBooksByTags, fetchPopularBooks } from "@/api/books";
+import type { BookDetail, Theme } from "@/types";
 
 const router = useRouter();
+
+// 인기 도서 관련 상태
+const popularBooks = ref<BookDetail[]>([]);
+const isLoadingPopularBooks = ref(true);
+
+// 큐레이션 관련 상태
+const selectedTheme = ref<Theme | null>(null);
+const themeBooks = ref<BookDetail[]>([]);
+const isLoadingThemeBooks = ref(false);
 
 const navigateToSearchResult = (query: string, mode: string) => {
   switch (mode) {
     case "general":
       console.log("Navigating to General Search:", query);
       router.push({
-        path: "/search",
+        path: "/books",
         query: { q: query, type: "general" },
       });
       break;
@@ -34,7 +46,7 @@ const navigateToSearchResult = (query: string, mode: string) => {
 
     default:
       console.warn(`Unknown search mode: ${mode}`);
-      router.push({ path: "/search", query: { q: query } });
+      router.push({ path: "/books", query: { q: query } });
   }
 };
 
@@ -44,15 +56,66 @@ const handleSearch = (query: string, mode: "general" | "ai") => {
   navigateToSearchResult(query, mode);
 };
 
-const handleBookClick = (book: Book) => {
-  console.log("Book clicked:", book.title);
-  router.push(`/book/${book.id}`);
+// 인기 도서 로드
+const loadPopularBooks = async () => {
+  try {
+    isLoadingPopularBooks.value = true;
+    const books = await fetchPopularBooks(10); // 최대 10개
+    popularBooks.value = books;
+  } catch (err: any) {
+    console.error("인기 도서 로드 실패:", err);
+  } finally {
+    isLoadingPopularBooks.value = false;
+  }
 };
 
-const handleCategoryClick = (id: number) => {
-  console.log("Category clicked:", id);
-  // 예: 해당 카테고리 필터링된 목록 페이지로 이동
-  // router.push({ path: '/books', query: { category: id } });
+const handleBookClick = (book: BookDetail) => {
+  router.push(`/book/${book.isbn13}`);
+};
+
+onMounted(() => {
+  loadPopularBooks();
+});
+
+const handleThemeClick = async (theme: Theme) => {
+  // 같은 테마를 다시 클릭하면 닫기
+  if (selectedTheme.value?.id === theme.id) {
+    selectedTheme.value = null;
+    themeBooks.value = [];
+    return;
+  }
+
+  selectedTheme.value = theme;
+  isLoadingThemeBooks.value = true;
+  themeBooks.value = [];
+
+  try {
+    // 쉼표로 구분된 문자열을 배열로 변환
+    const tagsArray = theme.tags.split(",").map((tag) => tag.trim());
+    console.log("[Theme] 원본 태그:", theme.tags);
+    console.log("[Theme] 변환된 태그 배열:", tagsArray);
+
+    const books = await fetchBooksByTags(tagsArray);
+    console.log("[Theme] API 응답 도서 수:", books.length);
+    console.log("[Theme] API 응답 데이터:", books);
+
+    themeBooks.value = books;
+
+    if (books.length === 0) {
+      console.warn("[Theme] 도서 목록이 비어있습니다. 태그를 확인해주세요.");
+    }
+  } catch (err: any) {
+    console.error("테마 도서 로드 실패:", err);
+    console.error("에러 상세:", err.response?.data || err.message);
+    // 에러 발생 시 사용자에게 알림 (선택적)
+    alert("도서를 불러오는 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.");
+  } finally {
+    isLoadingThemeBooks.value = false;
+  }
+};
+
+const handleThemeBookClick = (book: BookDetail) => {
+  router.push(`/book/${book.isbn13}`);
 };
 </script>
 
@@ -101,11 +164,30 @@ const handleCategoryClick = (id: number) => {
             </div>
 
             <div
+              v-if="isLoadingPopularBooks"
+              class="w-full flex gap-6 overflow-x-auto scrollbar-hide pb-4 flex-nowrap [contain:content]"
+            >
+              <div
+                v-for="i in 5"
+                :key="i"
+                class="flex-shrink-0 w-[200px] space-y-4 animate-pulse"
+              >
+                <div
+                  class="rounded-2xl aspect-[2/3] bg-white/5 border border-white/10"
+                ></div>
+                <div class="space-y-2">
+                  <div class="h-4 w-3/4 bg-white/5 rounded"></div>
+                  <div class="h-3 w-1/2 bg-white/5 rounded"></div>
+                </div>
+              </div>
+            </div>
+            <div
+              v-else
               class="w-full flex gap-6 overflow-x-auto scrollbar-hide pb-4 flex-nowrap [contain:content]"
             >
               <BookCard
                 v-for="(book, index) in popularBooks"
-                :key="book.id"
+                :key="book.isbn13"
                 :book="book"
                 :index="index"
                 @click="handleBookClick"
@@ -130,16 +212,31 @@ const handleCategoryClick = (id: number) => {
               </h3>
             </div>
 
+            <!-- 테마 카드 -->
             <div
               class="flex gap-6 overflow-x-auto scrollbar-hide pb-4 [contain:content]"
             >
-              <CategoryCard
-                v-for="cat in categories"
-                :key="cat.id"
-                :category="cat"
-                @click="handleCategoryClick"
+              <ThemeCard
+                v-for="theme in themes"
+                :key="theme.id"
+                :theme="theme"
+                :is-active="selectedTheme?.id === theme.id"
+                @click="handleThemeClick"
               />
               <div class="w-10 flex-shrink-0"></div>
+            </div>
+
+            <!-- 선택된 테마의 도서 리스트 -->
+            <div
+              v-if="selectedTheme"
+              class="mt-8 animate-in fade-in slide-in-from-bottom-4 duration-500"
+            >
+              <ThemeBookList
+                :theme="selectedTheme"
+                :books="themeBooks"
+                :is-loading="isLoadingThemeBooks"
+                @book-click="handleThemeBookClick"
+              />
             </div>
           </section>
         </div>

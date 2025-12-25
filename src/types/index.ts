@@ -158,3 +158,12 @@ export interface RelatedBooksResponse {
   count: number;
   results: RelatedBook[];
 }
+
+// 테마 카드 타입
+export interface Theme {
+  id: number;
+  title: string;
+  description: string;
+  tags: string;
+  gradient?: string; // 그라데이션 클래스 (선택적)
+}
