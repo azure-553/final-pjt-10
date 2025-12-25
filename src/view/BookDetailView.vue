@@ -304,6 +304,16 @@ const addToLibrary = () => alert("준비 중인 기능입니다.");
                         }
                       }
                     "
+                    @review-updated="
+                      (updatedReview) => {
+                        const index = reviews.findIndex(
+                          (r) => r.id === updatedReview.id
+                        );
+                        if (index !== -1) {
+                          reviews[index] = updatedReview;
+                        }
+                      }
+                    "
                   />
                 </template>
 

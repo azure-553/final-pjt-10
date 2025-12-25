@@ -47,6 +47,18 @@ export const createReview = async (payload: {
   return data;
 };
 
+export const updateReview = async (
+  reviewId: number,
+  payload: {
+    book: string;
+    content: string;
+    rating: number;
+  }
+): Promise<Review> => {
+  const { data } = await axios.put<Review>(`/reviews/${reviewId}/`, payload);
+  return data;
+};
+
 export const fetchComments = async (reviewId: number): Promise<Comment[]> => {
   const { data } = await axios.get<Comment[]>("/comments/", {
     params: { review: reviewId },
