@@ -246,11 +246,37 @@ const addToLibrary = () => alert("준비 중인 기능입니다.");
     <div class="relative z-10">
       <main class="pt-32 px-4 md:px-8">
         <div class="max-w-4xl mx-auto">
-          <div
-            v-if="isLoading"
-            class="animate-pulse text-center py-20 text-slate-500"
-          >
-            Loading...
+          <div v-if="isLoading" class="animate-pulse">
+            <!-- 책 정보 헤더 Skeleton -->
+            <div class="flex flex-col md:flex-row gap-8 mb-12">
+              <!-- 커버 이미지 Skeleton -->
+              <div
+                class="w-full md:w-48 aspect-[2/3] flex-shrink-0 rounded-xl bg-slate-700/50 border border-white/10"
+              />
+              <!-- 텍스트 정보 Skeleton -->
+              <div class="flex-1 py-2 space-y-4">
+                <div class="h-4 w-20 bg-slate-700/50 rounded" />
+                <div class="h-8 w-3/4 bg-slate-700/50 rounded" />
+                <div class="h-8 w-1/2 bg-slate-700/50 rounded" />
+                <div class="h-5 w-32 bg-slate-700/50 rounded" />
+                <div class="flex gap-3 mt-4">
+                  <div class="h-10 w-28 bg-slate-700/50 rounded-lg" />
+                  <div class="h-10 w-24 bg-slate-700/50 rounded-lg" />
+                </div>
+              </div>
+            </div>
+
+            <!-- 책 소개 Skeleton -->
+            <div
+              class="bg-white/5 rounded-2xl p-6 mb-12 border border-white/10"
+            >
+              <div class="h-5 w-24 bg-slate-700/50 rounded mb-4" />
+              <div class="space-y-3">
+                <div class="h-4 w-full bg-slate-700/50 rounded" />
+                <div class="h-4 w-full bg-slate-700/50 rounded" />
+                <div class="h-4 w-2/3 bg-slate-700/50 rounded" />
+              </div>
+            </div>
           </div>
           <div v-else-if="error" class="text-center py-20 text-red-400">
             {{ error }}
@@ -327,7 +353,7 @@ const addToLibrary = () => alert("준비 중인 기능입니다.");
                   @click="goToBookDetail(recBook.isbn13)"
                 >
                   <div
-                    class="relative w-full aspect-[1/1.5] mb-3 rounded-lg overflow-hidden shadow-lg border border-white/5 transition-transform duration-300 "
+                    class="relative w-full aspect-[1/1.5] mb-3 rounded-lg overflow-hidden shadow-lg border border-white/5 transition-transform duration-300"
                   >
                     <img
                       :src="recBook.cover"
